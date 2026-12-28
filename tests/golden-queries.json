@@ -1,0 +1,987 @@
+{
+  "about": "Golden queries for docs/spec.md, from companies.csv. \"expected\" is every result in order, across all pages. \"match\" says whether the current or a former name matched; number and empty searches count as current. An empty \"status\" list means all statuses. \"empty_state\" names the page state in spec section 5. \"without_filters\" is what clearing the filters finds. \"ignored_word\" is the extra word left out. \"confident\": false means the results are only close spellings. \"by\": \"me\" marks the owner's queries, which must stay untouched. Never edit an entry to make a test pass.",
+  "queries": [
+    {
+      "id": 1,
+      "type": "full name",
+      "query": "Bluepeak Infra India Limited",
+      "state": null,
+      "status": [],
+      "why": "The exact name comes first, then the other India name",
+      "expected": [
+        { "number": "U26441RJ1988PLC100137", "match": "current" },
+        { "number": "U20298TN2003PTC150690", "match": "current" },
+        { "number": "U86225WB2009PTC173706", "match": "current" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "full name",
+      "query": "Westbrooke Foods (India) Private Limited",
+      "state": null,
+      "status": [],
+      "why": "Brackets copied from the CSV",
+      "expected": [
+        { "number": "U70390KA1988PTC163979", "match": "current" },
+        { "number": "U42723KL2017PTC114385", "match": "current" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "full name",
+      "query": "Chandika Packaging India Pvt. Ltd.",
+      "state": null,
+      "status": [],
+      "why": "Pvt. Ltd. means Private Limited",
+      "expected": [
+        { "number": "U42886WB2002PTC140278", "match": "current" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "typo",
+      "query": "Kaveri Trading",
+      "state": null,
+      "status": [],
+      "why": "Everyday spelling, start of Kaveriya",
+      "expected": [
+        { "number": "U80190KA2024PTC165760", "match": "current" },
+        { "number": "U36548UP1993PTC155348", "match": "current" },
+        { "number": "U34950MH2019PTC101370", "match": "current" },
+        { "number": "U66002MH2011PTC161650", "match": "current" },
+        { "number": "U63583TN2003PTC100274", "match": "current" },
+        { "number": "U50182KA1985PTC129592", "match": "current" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "typo",
+      "query": "Nilgiri Healthcare",
+      "state": null,
+      "status": [],
+      "why": "Everyday spelling; one current and one old name",
+      "expected": [
+        { "number": "U57420DL2017PLC108768", "match": "current" },
+        { "number": "U53987GJ2022PTC151101", "match": "former" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "typo",
+      "query": "Vasundara Chemicals",
+      "state": null,
+      "status": [],
+      "why": "One wrong letter",
+      "expected": [
+        { "number": "U49984TG2022PTC109316", "match": "current" },
+        { "number": "U24354DL2019PTC133291", "match": "current" },
+        { "number": "U84360KL2007PTC165897", "match": "current" },
+        { "number": "U48857TN2005PTC112741", "match": "current" },
+        { "number": "U83597KA1990PTC155485", "match": "current" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "typo",
+      "query": "Yashdeep Agro",
+      "state": null,
+      "status": [],
+      "why": "One missing letter",
+      "expected": [
+        { "number": "U49764DL2015PTC170829", "match": "current" },
+        { "number": "U54185TN2012PLC152745", "match": "current" },
+        { "number": "U43645GJ2005PLC112878", "match": "current" },
+        { "number": "U80156RJ2000PTC102055", "match": "current" },
+        { "number": "U88446RJ1997PTC180419", "match": "current" },
+        { "number": "U20269DL1985PTC126715", "match": "current" },
+        { "number": "U58233WB1995PTC123153", "match": "current" }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "typo",
+      "query": "Orchidel Infra",
+      "state": null,
+      "status": [],
+      "why": "Two wrong letters in an 8-letter word",
+      "expected": [
+        { "number": "U17190UP2011PTC141922", "match": "current" },
+        { "number": "U15596KL1997PTC121646", "match": "current" },
+        { "number": "U15661DL1994PTC133428", "match": "current" }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "typo",
+      "query": "Jaldhra Steel",
+      "state": null,
+      "status": [],
+      "why": "A missing letter and a missing s",
+      "expected": [
+        { "number": "U17563RJ1992PTC169870", "match": "current" }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "typo",
+      "query": "Manthan Logistcs Privte Limted",
+      "state": null,
+      "status": [],
+      "why": "Typos in Private and Limited must not block the match",
+      "expected": [
+        { "number": "U10578RJ2006PTC147813", "match": "current" },
+        { "number": "U98736TG2000PTC157129", "match": "current" },
+        { "number": "U16488TG1997PTC100685", "match": "current" },
+        { "number": "U41667KA1994PTC104110", "match": "current" },
+        { "number": "U36240MH2012PTC125756", "match": "current" },
+        { "number": "U10105KL2018PLC137675", "match": "current" },
+        { "number": "U42931RJ2008PTC175761", "match": "current" }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "typo",
+      "query": "Quilon Softwear",
+      "state": null,
+      "status": [],
+      "why": "Typos in both words",
+      "expected": [
+        { "number": "U99803WB2021PTC143018", "match": "current" }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "old name clash",
+      "query": "Udayan Healthcare Limited",
+      "state": null,
+      "status": [],
+      "why": "Four companies have the name now; Vasundhra Packaging had it before",
+      "expected": [
+        { "number": "U42279DL2015PLC104384", "match": "current" },
+        { "number": "U36867UP2001PLC136990", "match": "current" },
+        { "number": "U86586MH2014PLC102740", "match": "former" },
+        { "number": "U77644KL2022PTC152334", "match": "current" },
+        { "number": "U31713TG2013PTC153841", "match": "current" }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "old name clash",
+      "query": "Harbourly Electricals Pvt Ltd",
+      "state": null,
+      "status": [],
+      "why": "Three companies used to have a form of this name",
+      "expected": [
+        { "number": "U78609RJ2019PTC145210", "match": "current" },
+        { "number": "U80635KL2019PTC169733", "match": "former" },
+        { "number": "U16488TG1997PTC100685", "match": "former" },
+        { "number": "U35672MH2006PTC114659", "match": "current" },
+        { "number": "U51316GJ2005PLC151786", "match": "current" },
+        { "number": "U53661WB1995PLC121783", "match": "current" },
+        { "number": "U24342WB1990PLC180556", "match": "former" }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "old name clash",
+      "query": "Rangoliya Steels",
+      "state": null,
+      "status": [],
+      "why": "One old name shared by three companies",
+      "expected": [
+        { "number": "U64631GJ2023PTC103973", "match": "current" },
+        { "number": "U36548UP1993PTC155348", "match": "former" },
+        { "number": "U49853GJ1988PTC142196", "match": "former" },
+        { "number": "U15726GJ2024PTC157266", "match": "former" }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "old name clash",
+      "query": "Indrayani Healthcare Private Limited",
+      "state": null,
+      "status": [],
+      "why": "Two current holders and two former ones",
+      "expected": [
+        { "number": "U76948MH1992PTC107398", "match": "current" },
+        { "number": "U85430KL1987PTC142059", "match": "current" },
+        { "number": "U24017WB2005PTC127948", "match": "former" },
+        { "number": "U28050GJ2000PTC178227", "match": "former" },
+        { "number": "U23979UP2017PTC128770", "match": "current" }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "old name clash",
+      "query": "Nilgirica Foods",
+      "state": null,
+      "status": [],
+      "why": "Nilgirica Electricals must show as former, not current",
+      "expected": [
+        { "number": "U85618WB2013PLC102466", "match": "current" },
+        { "number": "U84331KA1987PTC148498", "match": "current" },
+        { "number": "U89543RJ2020PTC122468", "match": "former" }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "old name",
+      "query": "Everline Foods Pvt Ltd",
+      "state": null,
+      "status": [],
+      "why": "Only an old name; nobody has it now",
+      "expected": [
+        { "number": "U91543WB1991PTC100411", "match": "former" }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "old name",
+      "query": "Falconry Electricals",
+      "state": null,
+      "status": [],
+      "why": "Only an old name",
+      "expected": [
+        { "number": "U42591UP2003PTC160965", "match": "former" }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "lookalike",
+      "query": "Manthan Logistics Private Limited",
+      "state": null,
+      "status": [],
+      "why": "Two are Active in Telangana; five share the exact name",
+      "expected": [
+        { "number": "U10578RJ2006PTC147813", "match": "current" },
+        { "number": "U98736TG2000PTC157129", "match": "current" },
+        { "number": "U16488TG1997PTC100685", "match": "current" },
+        { "number": "U41667KA1994PTC104110", "match": "current" },
+        { "number": "U36240MH2012PTC125756", "match": "current" },
+        { "number": "U10105KL2018PLC137675", "match": "current" },
+        { "number": "U42931RJ2008PTC175761", "match": "current" }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "lookalike",
+      "query": "Yashodeep Agro",
+      "state": null,
+      "status": [],
+      "why": "Same-name pairs in Rajasthan and in Delhi, all Active",
+      "expected": [
+        { "number": "U49764DL2015PTC170829", "match": "current" },
+        { "number": "U54185TN2012PLC152745", "match": "current" },
+        { "number": "U43645GJ2005PLC112878", "match": "current" },
+        { "number": "U80156RJ2000PTC102055", "match": "current" },
+        { "number": "U88446RJ1997PTC180419", "match": "current" },
+        { "number": "U20269DL1985PTC126715", "match": "current" },
+        { "number": "U58233WB1995PTC123153", "match": "current" }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "lookalike",
+      "query": "Everline Agro",
+      "state": null,
+      "status": [],
+      "why": "Two in Gujarat from the same year",
+      "expected": [
+        { "number": "U43122DL1989PTC146854", "match": "current" },
+        { "number": "U55060GJ1987PTC151649", "match": "current" },
+        { "number": "U97818GJ1987PTC174665", "match": "current" },
+        { "number": "U86806TN2019PTC176857", "match": "former" }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "lookalike",
+      "query": "Indrayani Packaging India Private Limited",
+      "state": null,
+      "status": [],
+      "why": "India and (India) are the same, so the newest Active one leads",
+      "expected": [
+        { "number": "U80723TN2002PTC165623", "match": "current" },
+        { "number": "U89691DL2001PTC106302", "match": "current" }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "lookalike",
+      "query": "Devgiri Agro Pvt Ltd",
+      "state": null,
+      "status": [],
+      "why": "Two Active in Uttar Pradesh with the same name",
+      "expected": [
+        { "number": "U83523UP2008PTC136853", "match": "current" },
+        { "number": "U68945UP1997PTC109727", "match": "current" },
+        { "number": "U53987GJ2022PTC151101", "match": "current" }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "number",
+      "query": "U63241UP2023PTC100000",
+      "state": null,
+      "status": [],
+      "why": "Copied as is",
+      "expected": [
+        { "number": "U63241UP2023PTC100000", "match": "current" }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "number",
+      "query": "u98736 tg 2000 ptc 157129",
+      "state": null,
+      "status": [],
+      "why": "Small letters and spaces",
+      "expected": [
+        { "number": "U98736TG2000PTC157129", "match": "current" }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "number",
+      "query": "U86586-MH-2014-PLC-102740",
+      "state": null,
+      "status": [],
+      "why": "Dashes",
+      "expected": [
+        { "number": "U86586MH2014PLC102740", "match": "current" }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "number",
+      "query": "U42279DL2O15PLC1O4384",
+      "state": null,
+      "status": [],
+      "why": "O typed for 0",
+      "expected": [
+        { "number": "U42279DL2015PLC104384", "match": "current" }
+      ]
+    },
+    {
+      "id": 28,
+      "type": "number",
+      "query": "U2644IRJI988PLCI00I37",
+      "state": null,
+      "status": [],
+      "why": "I typed for 1",
+      "expected": [
+        { "number": "U26441RJ1988PLC100137", "match": "current" }
+      ]
+    },
+    {
+      "id": 29,
+      "type": "number",
+      "query": "u5313i ka 2o23-ptc io3oi4",
+      "state": null,
+      "status": [],
+      "why": "Small letters, spaces, a dash, O and I together",
+      "expected": [
+        { "number": "U53131KA2023PTC103014", "match": "current" }
+      ]
+    },
+    {
+      "id": 30,
+      "type": "partial number",
+      "query": "173706",
+      "state": null,
+      "status": [],
+      "why": "Last six digits",
+      "expected": [
+        { "number": "U86225WB2009PTC173706", "match": "current" }
+      ]
+    },
+    {
+      "id": 31,
+      "type": "partial number",
+      "query": "I3OOO3",
+      "state": null,
+      "status": [],
+      "why": "Last six digits with O and I",
+      "expected": [
+        { "number": "U35784DL2016PTC130003", "match": "current" }
+      ]
+    },
+    {
+      "id": 32,
+      "type": "swapped words",
+      "query": "Logistics Manthan",
+      "state": null,
+      "status": [],
+      "why": "Same results as Manthan Logistics",
+      "expected": [
+        { "number": "U10578RJ2006PTC147813", "match": "current" },
+        { "number": "U98736TG2000PTC157129", "match": "current" },
+        { "number": "U16488TG1997PTC100685", "match": "current" },
+        { "number": "U41667KA1994PTC104110", "match": "current" },
+        { "number": "U10105KL2018PLC137675", "match": "current" },
+        { "number": "U36240MH2012PTC125756", "match": "current" },
+        { "number": "U42931RJ2008PTC175761", "match": "current" }
+      ]
+    },
+    {
+      "id": 33,
+      "type": "swapped words",
+      "query": "Healthcare Girnar pvt ltd",
+      "state": null,
+      "status": [],
+      "why": "Swapped, with an ending",
+      "expected": [
+        { "number": "U53158WB1994PTC171788", "match": "current" },
+        { "number": "U29988TG1989PTC117262", "match": "current" }
+      ]
+    },
+    {
+      "id": 34,
+      "type": "split or joined word",
+      "query": "Indrayani Health Care",
+      "state": null,
+      "status": [],
+      "why": "Healthcare split in two",
+      "expected": [
+        { "number": "U76948MH1992PTC107398", "match": "current" },
+        { "number": "U23979UP2017PTC128770", "match": "current" },
+        { "number": "U85430KL1987PTC142059", "match": "current" },
+        { "number": "U24017WB2005PTC127948", "match": "former" },
+        { "number": "U28050GJ2000PTC178227", "match": "former" }
+      ]
+    },
+    {
+      "id": 35,
+      "type": "split or joined word",
+      "query": "Blue Peak Software",
+      "state": null,
+      "status": [],
+      "why": "First word split in two",
+      "expected": [
+        { "number": "U67635DL2004PTC157677", "match": "current" },
+        { "number": "U33447KL1989PTC101507", "match": "current" },
+        { "number": "U26831RJ2022PTC126441", "match": "current" },
+        { "number": "U50097TN2012PTC108357", "match": "current" }
+      ]
+    },
+    {
+      "id": 36,
+      "type": "split or joined word",
+      "query": "KaveriyaChemicals",
+      "state": null,
+      "status": [],
+      "why": "Missing space",
+      "expected": [
+        { "number": "U27588WB2018PTC134387", "match": "current" },
+        { "number": "U10886GJ2013PTC147128", "match": "current" },
+        { "number": "U83575UP2009PTC143840", "match": "current" },
+        { "number": "U70639DL1991PTC135620", "match": "current" },
+        { "number": "U55876TG1990PTC102192", "match": "current" },
+        { "number": "U58638TG1987PTC139867", "match": "former" }
+      ]
+    },
+    {
+      "id": 37,
+      "type": "single word",
+      "query": "Nilgirica",
+      "state": null,
+      "status": [],
+      "why": "First word; more than one kind of business",
+      "expected": [
+        { "number": "U89543RJ2020PTC122468", "match": "current" },
+        { "number": "U47416MH2018PLC172884", "match": "current" },
+        { "number": "U57420DL2017PLC108768", "match": "current" },
+        { "number": "U57268TN2013PTC125482", "match": "current" },
+        { "number": "U21877DL1996PLC154115", "match": "current" },
+        { "number": "U62464DL2024PLC108631", "match": "current" },
+        { "number": "U17006TN2015PTC180967", "match": "current" },
+        { "number": "U94639MH2013PTC158636", "match": "current" },
+        { "number": "U13715WB2013PLC106028", "match": "current" },
+        { "number": "U85618WB2013PLC102466", "match": "current" },
+        { "number": "U18346GJ2013PTC126030", "match": "current" },
+        { "number": "U36884MH2011PTC119728", "match": "current" },
+        { "number": "U85803TG1991PTC109042", "match": "current" },
+        { "number": "U84331KA1987PTC148498", "match": "current" },
+        { "number": "U56181UP1985PTC179871", "match": "current" },
+        { "number": "U87565DL2019PTC164938", "match": "former" },
+        { "number": "U53987GJ2022PTC151101", "match": "former" }
+      ]
+    },
+    {
+      "id": 38,
+      "type": "single word",
+      "query": "falconry",
+      "state": null,
+      "status": [],
+      "why": "Small letters; crosses a page",
+      "expected": [
+        { "number": "U53131KA2023PTC103014", "match": "current" },
+        { "number": "U86163MH2022PTC138360", "match": "current" },
+        { "number": "U87565DL2019PTC164938", "match": "current" },
+        { "number": "U42897KA2013PTC121920", "match": "current" },
+        { "number": "U28442KL2011PTC148635", "match": "current" },
+        { "number": "U14443RJ2010PLC117399", "match": "current" },
+        { "number": "U93577TG2008PTC167267", "match": "current" },
+        { "number": "U54574UP2006PTC170692", "match": "current" },
+        { "number": "U13791DL2006PTC170418", "match": "current" },
+        { "number": "U68226KL1999PTC159321", "match": "current" },
+        { "number": "U61553KL1999PLC166719", "match": "current" },
+        { "number": "U33535DL1998PTC182063", "match": "current" },
+        { "number": "U28346DL1997PTC181789", "match": "current" },
+        { "number": "U23387TN1996PLC142607", "match": "current" },
+        { "number": "U22375DL1995PLC155074", "match": "current" },
+        { "number": "U43490MH1995PTC104932", "match": "current" },
+        { "number": "U49872DL1994PTC140004", "match": "current" },
+        { "number": "U86183KA1989PTC120002", "match": "current" },
+        { "number": "U52871TN2019PTC161924", "match": "current" },
+        { "number": "U33442TG2006PLC124249", "match": "current" },
+        { "number": "U22731TN2017PLC173569", "match": "former" },
+        { "number": "U42591UP2003PTC160965", "match": "former" }
+      ]
+    },
+    {
+      "id": 39,
+      "type": "single word",
+      "query": "Logistics",
+      "state": null,
+      "status": [],
+      "why": "Second word; several pages",
+      "expected": [
+        { "number": "U11167MH2022PTC176309", "match": "current" },
+        { "number": "U70611TG2018PTC112467", "match": "current" },
+        { "number": "U42897KA2013PTC121920", "match": "current" },
+        { "number": "U55625WB2012PLC171651", "match": "current" },
+        { "number": "U28442KL2011PTC148635", "match": "current" },
+        { "number": "U40932UP2011PTC157403", "match": "current" },
+        { "number": "U10578RJ2006PTC147813", "match": "current" },
+        { "number": "U54574UP2006PTC170692", "match": "current" },
+        { "number": "U42591UP2003PTC160965", "match": "current" },
+        { "number": "U91605KA2002PTC118358", "match": "current" },
+        { "number": "U98736TG2000PTC157129", "match": "current" },
+        { "number": "U96968TN1999PTC156581", "match": "current" },
+        { "number": "U16488TG1997PTC100685", "match": "current" },
+        { "number": "U18082TG1996PTC147265", "match": "current" },
+        { "number": "U49872DL1994PTC140004", "match": "current" },
+        { "number": "U41667KA1994PTC104110", "match": "current" },
+        { "number": "U62781DL1993PTC127400", "match": "current" },
+        { "number": "U57492WB1988PTC158362", "match": "current" },
+        { "number": "U60724RJ2023PTC142470", "match": "current" },
+        { "number": "U20168UP2022PTC176172", "match": "current" },
+        { "number": "U72119DL2022PTC162883", "match": "current" },
+        { "number": "U19826UP2022PTC129318", "match": "current" },
+        { "number": "U43191KA2020PTC101644", "match": "current" },
+        { "number": "U10105KL2018PLC137675", "match": "current" },
+        { "number": "U92318TN2014PTC156170", "match": "current" },
+        { "number": "U20696TG2013PTC100959", "match": "current" },
+        { "number": "U36240MH2012PTC125756", "match": "current" },
+        { "number": "U53453DL2009PTC138771", "match": "current" },
+        { "number": "U42931RJ2008PTC175761", "match": "current" },
+        { "number": "U74859KA2005PLC171240", "match": "current" },
+        { "number": "U64897UP1993PTC146032", "match": "current" },
+        { "number": "U98761KA1993PTC136579", "match": "current" },
+        { "number": "U13933MH1991PLC136168", "match": "current" },
+        { "number": "U42261UP1988PTC121098", "match": "current" },
+        { "number": "U22407TN1988PTC121509", "match": "current" },
+        { "number": "U45900GJ1986PLC177405", "match": "current" },
+        { "number": "U73134KA1985PLC138086", "match": "current" },
+        { "number": "U87565DL2019PTC164938", "match": "former" },
+        { "number": "U33639UP1993PTC111097", "match": "former" },
+        { "number": "U80286UP1986PTC179186", "match": "former" },
+        { "number": "U63232DL2013PTC153293", "match": "former" },
+        { "number": "U93293UP1990PTC158225", "match": "former" }
+      ]
+    },
+    {
+      "id": 40,
+      "type": "filters",
+      "query": "Kaveriya Trading",
+      "state": "Karnataka",
+      "status": [],
+      "why": "Two in Karnataka with the same name; only one is Active",
+      "expected": [
+        { "number": "U80190KA2024PTC165760", "match": "current" },
+        { "number": "U50182KA1985PTC129592", "match": "current" }
+      ]
+    },
+    {
+      "id": 41,
+      "type": "filters",
+      "query": "",
+      "state": "Kerala",
+      "status": ["Under Liquidation"],
+      "why": "No text: filters work alone",
+      "expected": [
+        { "number": "U82471KL2017PTC178090", "match": "current" },
+        { "number": "U35034KL2015PTC174939", "match": "current" },
+        { "number": "U69439KL2013PTC117536", "match": "current" },
+        { "number": "U37637KL1990PTC146169", "match": "current" },
+        { "number": "U82483KL1990PLC168637", "match": "current" }
+      ]
+    },
+    {
+      "id": 42,
+      "type": "filter conflict",
+      "query": "Girnar Healthcare",
+      "state": "Karnataka",
+      "status": [],
+      "why": "Exists in Telangana and West Bengal, not Karnataka",
+      "empty_state": "filters_hide_matches",
+      "expected": [],
+      "without_filters": [
+        { "number": "U53158WB1994PTC171788", "match": "current" },
+        { "number": "U29988TG1989PTC117262", "match": "current" }
+      ]
+    },
+    {
+      "id": 43,
+      "type": "filter conflict",
+      "query": "Everline Agro Private Limited",
+      "state": "Gujarat",
+      "status": ["Active"],
+      "why": "No Active company in Gujarat has it",
+      "empty_state": "filters_hide_matches",
+      "expected": [],
+      "without_filters": [
+        { "number": "U55060GJ1987PTC151649", "match": "current" },
+        { "number": "U97818GJ1987PTC174665", "match": "current" },
+        { "number": "U86806TN2019PTC176857", "match": "former" },
+        { "number": "U43122DL1989PTC146854", "match": "current" }
+      ]
+    },
+    {
+      "id": 44,
+      "type": "filter conflict",
+      "query": "U87474KA2021PLC101918",
+      "state": null,
+      "status": ["Active"],
+      "why": "The number exists but is Under Liquidation",
+      "empty_state": "filters_hide_matches",
+      "expected": [],
+      "without_filters": [
+        { "number": "U87474KA2021PLC101918", "match": "current" }
+      ]
+    },
+    {
+      "id": 45,
+      "type": "filter conflict",
+      "query": "104384",
+      "state": "Maharashtra",
+      "status": [],
+      "why": "Last six digits exist, in Delhi",
+      "empty_state": "filters_hide_matches",
+      "expected": [],
+      "without_filters": [
+        { "number": "U42279DL2015PLC104384", "match": "current" }
+      ]
+    },
+    {
+      "id": 46,
+      "type": "filter conflict",
+      "query": "Everline Foods",
+      "state": "Delhi",
+      "status": [],
+      "why": "An old name, in West Bengal",
+      "empty_state": "filters_hide_matches",
+      "expected": [],
+      "without_filters": [
+        { "number": "U91543WB1991PTC100411", "match": "former" }
+      ]
+    },
+    {
+      "id": 47,
+      "type": "no match",
+      "query": "Tata Steels Private Limited",
+      "state": null,
+      "status": [],
+      "why": "Steels matches, Tata does not",
+      "empty_state": "not_found",
+      "expected": []
+    },
+    {
+      "id": 48,
+      "type": "no match",
+      "query": "Tata Steels",
+      "state": "Karnataka",
+      "status": [],
+      "why": "The filter is not to blame, so do not offer to clear it",
+      "empty_state": "not_found",
+      "expected": []
+    },
+    {
+      "id": 49,
+      "type": "no match",
+      "query": "Reliance Textiles",
+      "state": null,
+      "status": [],
+      "why": "Close to Everline, but not close enough",
+      "empty_state": "not_found",
+      "expected": []
+    },
+    {
+      "id": 50,
+      "type": "no match",
+      "query": "Sharma Trading",
+      "state": null,
+      "status": [],
+      "why": "Close to Sahyadriya on a whole-name score",
+      "empty_state": "not_found",
+      "expected": []
+    },
+    {
+      "id": 51,
+      "type": "no match",
+      "query": "Infosys",
+      "state": null,
+      "status": [],
+      "why": "Single word, nothing near",
+      "empty_state": "not_found",
+      "expected": []
+    },
+    {
+      "id": 52,
+      "type": "no match",
+      "query": "Falconry Textiles",
+      "state": null,
+      "status": [],
+      "why": "Both words are real, but no company has them together",
+      "empty_state": "not_found",
+      "expected": []
+    },
+    {
+      "id": 53,
+      "type": "no match",
+      "query": "Manthan Harbourly",
+      "state": null,
+      "status": [],
+      "why": "One word from the current name, one from the old name of the same company",
+      "empty_state": "not_found",
+      "expected": []
+    },
+    {
+      "id": 54,
+      "type": "extra word",
+      "query": "Manthan Logistics Hyderabad",
+      "state": null,
+      "status": [],
+      "why": "The city is ignored because two words already match",
+      "ignored_word": "hyderabad",
+      "expected": [
+        { "number": "U10578RJ2006PTC147813", "match": "current" },
+        { "number": "U98736TG2000PTC157129", "match": "current" },
+        { "number": "U16488TG1997PTC100685", "match": "current" },
+        { "number": "U41667KA1994PTC104110", "match": "current" },
+        { "number": "U10105KL2018PLC137675", "match": "current" },
+        { "number": "U36240MH2012PTC125756", "match": "current" },
+        { "number": "U42931RJ2008PTC175761", "match": "current" }
+      ]
+    },
+    {
+      "id": 55,
+      "type": "no match",
+      "query": "Private Limited",
+      "state": null,
+      "status": [],
+      "why": "Only ending words",
+      "empty_state": "add_a_word",
+      "expected": []
+    },
+    {
+      "id": 56,
+      "type": "no match",
+      "query": "U16488TG1997PTC100686",
+      "state": null,
+      "status": [],
+      "why": "Last digit wrong; never show the near one",
+      "empty_state": "number_not_found",
+      "expected": []
+    },
+    {
+      "id": 57,
+      "type": "no match",
+      "query": "999999",
+      "state": null,
+      "status": [],
+      "why": "Six digits nobody has",
+      "empty_state": "number_not_found",
+      "expected": []
+    },
+    {
+      "id": 58,
+      "type": "no match",
+      "query": "U16488TG1997PTC10068",
+      "state": null,
+      "status": [],
+      "why": "20 characters",
+      "empty_state": "number_incomplete",
+      "expected": []
+    },
+    {
+      "id": 59,
+      "type": "no match",
+      "query": "मंथन लॉजिस्टिक्स",
+      "state": null,
+      "status": [],
+      "why": "Hindi spelling of Manthan Logistics; not supported",
+      "empty_state": "not_found",
+      "expected": []
+    },
+    {
+      "id": 60,
+      "type": "no match",
+      "query": "Dear team, please share the master data, list of directors, open charges and the latest filed balance sheet for Manthan Logistics Private Limited, registered in Telangana. We need these before the board meeting on Friday, along with the certificate of incorporation. Thank you.",
+      "state": null,
+      "status": [],
+      "why": "Pasted email, longer than 200 characters",
+      "empty_state": "not_found",
+      "expected": []
+    },
+    {
+      "id": 61,
+      "type": "typo",
+      "by": "me",
+      "query": "indryani helth care",
+      "state": null,
+      "status": [],
+      "why": "Typo plus a split word",
+      "expected": [
+        { "number": "U76948MH1992PTC107398", "match": "current" },
+        { "number": "U23979UP2017PTC128770", "match": "current" },
+        { "number": "U85430KL1987PTC142059", "match": "current" },
+        { "number": "U24017WB2005PTC127948", "match": "former" },
+        { "number": "U28050GJ2000PTC178227", "match": "former" }
+      ]
+    },
+    {
+      "id": 62,
+      "type": "swapped words",
+      "by": "me",
+      "query": "trading kaveriya pvt ltd",
+      "state": null,
+      "status": [],
+      "why": "Swapped words plus pvt ltd",
+      "expected": [
+        { "number": "U80190KA2024PTC165760", "match": "current" },
+        { "number": "U36548UP1993PTC155348", "match": "current" },
+        { "number": "U34950MH2019PTC101370", "match": "current" },
+        { "number": "U66002MH2011PTC161650", "match": "current" },
+        { "number": "U50182KA1985PTC129592", "match": "current" },
+        { "number": "U63583TN2003PTC100274", "match": "current" }
+      ]
+    },
+    {
+      "id": 63,
+      "type": "old name clash",
+      "by": "me",
+      "query": "harbourly electricals pvt ltd",
+      "state": null,
+      "status": [],
+      "why": "Current match first, then the two former matches, then the other endings",
+      "expected": [
+        { "number": "U78609RJ2019PTC145210", "match": "current" },
+        { "number": "U80635KL2019PTC169733", "match": "former" },
+        { "number": "U16488TG1997PTC100685", "match": "former" },
+        { "number": "U35672MH2006PTC114659", "match": "current" },
+        { "number": "U51316GJ2005PLC151786", "match": "current" },
+        { "number": "U53661WB1995PLC121783", "match": "current" },
+        { "number": "U24342WB1990PLC180556", "match": "former" }
+      ]
+    },
+    {
+      "id": 64,
+      "type": "extra word",
+      "by": "me",
+      "query": "manthan logistics hyderabad",
+      "state": null,
+      "status": [],
+      "why": "Drops hyderabad and flags it as ignored",
+      "ignored_word": "hyderabad",
+      "expected": [
+        { "number": "U10578RJ2006PTC147813", "match": "current" },
+        { "number": "U98736TG2000PTC157129", "match": "current" },
+        { "number": "U16488TG1997PTC100685", "match": "current" },
+        { "number": "U41667KA1994PTC104110", "match": "current" },
+        { "number": "U10105KL2018PLC137675", "match": "current" },
+        { "number": "U36240MH2012PTC125756", "match": "current" },
+        { "number": "U42931RJ2008PTC175761", "match": "current" }
+      ]
+    },
+    {
+      "id": 65,
+      "type": "lookalike",
+      "by": "me",
+      "query": "yashodeep healthcare india",
+      "state": null,
+      "status": [],
+      "why": "Both India spellings come before the plain name",
+      "expected": [
+        { "number": "U53191MH2017PTC167130", "match": "current" },
+        { "number": "U53389TG2014PTC159869", "match": "current" },
+        { "number": "U12678GJ2013PTC167952", "match": "current" },
+        { "number": "U71724WB2016PTC157814", "match": "current" }
+      ]
+    },
+    {
+      "id": 66,
+      "type": "number",
+      "by": "me",
+      "query": "u16488 tg 1997 ptc 1oo685",
+      "state": null,
+      "status": [],
+      "why": "Small letters, spaces, letter o for 0",
+      "expected": [
+        { "number": "U16488TG1997PTC100685", "match": "current" }
+      ]
+    },
+    {
+      "id": 67,
+      "type": "number",
+      "by": "me",
+      "query": "U52469-TN-2007-PTC-I16303",
+      "state": null,
+      "status": [],
+      "why": "Dashes, letter I for 1",
+      "expected": [
+        { "number": "U52469TN2007PTC116303", "match": "current" }
+      ]
+    },
+    {
+      "id": 68,
+      "type": "partial number",
+      "by": "me",
+      "query": "102740",
+      "state": null,
+      "status": [],
+      "why": "Last six digits",
+      "expected": [
+        { "number": "U86586MH2014PLC102740", "match": "current" }
+      ]
+    },
+    {
+      "id": 69,
+      "type": "no match",
+      "by": "me",
+      "query": "bajaj electricals pvt ltd",
+      "state": null,
+      "status": [],
+      "why": "Only one word matches",
+      "empty_state": "not_found",
+      "expected": []
+    },
+    {
+      "id": 70,
+      "type": "close spelling",
+      "by": "me",
+      "query": "evershine agro",
+      "state": null,
+      "status": [],
+      "why": "No confident match; close spellings only",
+      "confident": false,
+      "expected": [
+        { "number": "U43122DL1989PTC146854", "match": "current" },
+        { "number": "U55060GJ1987PTC151649", "match": "current" },
+        { "number": "U97818GJ1987PTC174665", "match": "current" },
+        { "number": "U86806TN2019PTC176857", "match": "former" }
+      ]
+    }
+  ]
+}
