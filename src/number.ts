@@ -1,0 +1,78 @@
+/** Works out whether a search is a company number, a name, or a name with other digits beside it. */
+
+/** The official layout: L or U, then # for a digit and A for a letter. */
+const LAYOUT = 'L#####AA####AAA######'
+const WORD = /[\p{L}\p{N}]+/gu
+
+export type Reading =
+  /** Full numbers, or the last six digits of one. */
+  | { kind: 'number'; endings: string[]; hasOtherText: boolean }
+  | { kind: 'incomplete' }
+  /** The text to search names with, any digits left out of it, and what to say if no name matches. */
+  | { kind: 'name'; text: string; ignoredDigits: string | null; ifNothing: 'not_found' | 'number_incomplete' | 'keep_typing' }
+
+export function readSearch(text: string): Reading {
+  // "CIN" in front of a number is a label, not part of it, even with no space after it.
+  const words = text.replace(/^[^\p{L}\p{N}]*cin(?=[^\p{L}\p{N}]|$|[lu]\d)/iu, '').toUpperCase().match(WORD) ?? []
+  const plain = words.join('')
+
+  const full = fullNumbers(words)
+  if (full.numbers.length > 0) return { kind: 'number', endings: full.numbers, hasOtherText: full.wordsUsed < words.length }
+  const digits = plain.replaceAll('O', '0').replaceAll('I', '1')
+  if (realDigits(plain) > 0 && /^\d{6}$/.test(digits)) return { kind: 'number', endings: [digits], hasOtherText: false }
+
+  if (realDigits(plain) < 5) {
+    const ifNothing = plain.length <= 2 ? 'keep_typing' : /^[LU]?\d+$/.test(plain) ? 'number_incomplete' : 'not_found'
+    return { kind: 'name', text, ignoredDigits: null, ifNothing }
+  }
+  const hasPlainWord = words.some((word) => !/\p{N}/u.test(word))
+  if (!hasPlainWord || startsLikeNumber(plain)) return { kind: 'incomplete' }
+
+  // A name with a PIN code, phone number or part of a company number beside it.
+  const ignored: string[] = []
+  const name = text.replace(WORD, (word) => {
+    if (!/^\p{N}+$/u.test(word) && realDigits(word) < 5) return word
+    ignored.push(word)
+    return ' '
+  })
+  return { kind: 'name', text: name, ignoredDigits: ignored.length > 0 ? ignored.join(' ') : null, ifNothing: 'not_found' }
+}
+
+const realDigits = (text: string) => text.match(/\d/g)?.length ?? 0
+
+/** Every full number in the text. One may be split by spaces or dashes, but must start and end with a whole word. */
+function fullNumbers(words: readonly string[]): { numbers: string[]; wordsUsed: number } {
+  const numbers = new Set<string>()
+  let wordsUsed = 0
+  for (let start = 0; start < words.length; start++) {
+    let joined = ''
+    for (let end = start; end < words.length && joined.length < LAYOUT.length; end++) {
+      joined += words[end]!
+      const number = joined.length === LAYOUT.length && realDigits(joined) >= 5 ? fit(joined, LAYOUT) : null
+      if (number === null) continue
+      numbers.add(number)
+      wordsUsed += end - start + 1
+      start = end
+    }
+  }
+  return { numbers: [...numbers], wordsUsed }
+}
+
+/** True for the first part of a full number, with or without its first letter, and for one that is too long. */
+const startsLikeNumber = (plain: string) =>
+  fit(plain.slice(0, LAYOUT.length), LAYOUT) !== null || fit(plain.slice(0, LAYOUT.length - 1), LAYOUT.slice(1)) !== null
+
+/** The text with O and 0, and I and 1, corrected by position, or null if it does not fit the layout. Digits never change. */
+function fit(text: string, layout: string): string | null {
+  let fitted = ''
+  for (let i = 0; i < text.length; i++) {
+    const wanted = layout[i]
+    let char = text[i]!
+    if (wanted === '#') char = char === 'O' ? '0' : char === 'I' ? '1' : char
+    if (wanted === 'A') char = char === '0' ? 'O' : char === '1' ? 'I' : char
+    const allowed = wanted === '#' ? /\d/ : wanted === 'A' ? /[A-Z]/ : /[LU]/
+    if (!allowed.test(char)) return null
+    fitted += char
+  }
+  return fitted
+}

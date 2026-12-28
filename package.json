@@ -1,0 +1,28 @@
+{
+  "name": "filesure-company-search",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npm run data && vite",
+    "data": "node scripts/build-data.ts",
+    "typecheck": "tsc",
+    "build": "npm run data && tsc && vite build",
+    "preview": "vite preview",
+    "test": "npm run data && tsc && vitest run",
+    "test:page": "npm run build && playwright test",
+    "bench": "node bench/compare.ts"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "^6.0.1",
+    "@fontsource-variable/geist-mono": "^6.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "axe-core": "^4.14.1",
+    "csv-parse": "^7.0.3",
+    "fuse.js": "^7.5.0",
+    "minisearch": "^7.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

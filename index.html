@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Company search</title>
+    <meta name="description" content="Find a company by its name, old name or number. Sample data." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1 class="unseen">Company search</h1>
+      <form id="search" role="search">
+        <label class="unseen" for="query">Company name, old name or number</label>
+        <div class="search-box">
+          <input id="query" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-describedby="hint" />
+          <button type="submit">Search</button>
+        </div>
+        <p id="hint">Type a name, old name, number or its last 6 digits.</p>
+      </form>
+      <div id="examples" hidden></div>
+      <div id="filters" hidden>
+        <label class="state-filter"><span>State</span><select id="state"></select></label>
+        <fieldset id="statuses"><legend>Status</legend></fieldset>
+      </div>
+      <div id="active" hidden></div>
+      <section aria-labelledby="summary">
+        <h2 id="summary" tabindex="-1" aria-describedby="notices">Loading companies…</h2>
+        <div id="notices"></div>
+        <div id="results"></div>
+        <nav id="pages" aria-label="Pages of results" hidden></nav>
+      </section>
+      <p id="announcer" class="unseen" role="status"></p>
+      <noscript><p>This page needs JavaScript to search. Turn it on and reload.</p></noscript>
+    </main>
+    <footer id="footer">Sample data: made-up companies, not a live register.</footer>
+  </body>
+</html>

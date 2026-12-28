@@ -1,0 +1,6 @@
+node_modules/
+dist/
+public/companies.json
+test-results/
+screenshots/
+.playwright-cli/

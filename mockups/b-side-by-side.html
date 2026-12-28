@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mockup B: side by side</title>
+<link rel="stylesheet" href="shared.css"><style>
+.row { display:grid; grid-template-columns:44px 1fr; border-bottom:1px solid var(--line); cursor:pointer; padding:12px 8px 12px 0; }
+.row:has(:checked) { background:var(--wash); }
+.row input { margin:3px auto; }
+.row strong { display:block; font-weight:600; }
+.row .meta { display:flex; flex-wrap:wrap; gap:0 18px; } .row .num { color:var(--soft); font-size:15px; }
+#panel h2 { font-size:19px; font-weight:600; }
+#panel table { width:100%; border-collapse:collapse; table-layout:fixed; margin:10px 0; }
+#panel th, #panel td { text-align:left; vertical-align:top; padding:9px 8px 9px 0; font-weight:400; overflow-wrap:anywhere; }
+#panel tbody tr { border-top:1px solid var(--line); }
+#panel .label th { color:var(--soft); font-size:14px; padding-bottom:0; } #panel .label + tr { border:0; }
+#panel td { font-weight:600; }
+#panel .same { background:var(--wash); padding:10px 12px; font-size:15px; }
+.bar { display:none; }
+@media (min-width:900px) { .cols { display:grid; grid-template-columns:1fr 440px; gap:36px; align-items:start; } #panel { position:sticky; top:16px; border:1px solid var(--ink); border-radius:6px; padding:18px; margin-top:18px; } #panel .close { display:none; } }
+@media (max-width:899px) { #panel { display:none; position:fixed; inset:0; background:#fff; padding:18px 16px; overflow:auto; } .showing #panel { display:block; } .bar { display:flex; position:fixed; inset:auto 0 0; padding:10px 16px; gap:12px; align-items:center; justify-content:space-between; background:#fff; border-top:2px solid var(--ink); } .showing .bar { display:none; } #panel .num { font-size:min(14px,3.6vw); } }
+</style><p class="sample">Sample data: 600 made-up companies, not a live register</p><main class="page"><div id="top"></div><div class="cols"><div id="list"></div><aside id="panel" aria-live="polite"></aside></div></main><div class="bar"><span id="count"></span><button class="main" onclick="document.body.classList.add('showing')">Compare</button></div>
+<script src="shared.js"></script><script>
+list.innerHTML = R.map((r, i) => `<label class="row"><input type="checkbox" value="${i}" aria-label="Compare ${r.name}, ${r.state}, ${r.year}" ${[1, 2].includes(i) ? 'checked' : ''}><span><strong>${r.name}</strong><span class="meta"><span>${r.state}</span><span class="status ${r.status}">${r.status}</span><span>${r.year}</span></span><span class="num">${r.number}</span></span></label>`).join('')
+const facts = [['Name', (r) => r.name], ['State', (r) => r.state], ['Status', (r) => r.status], ['Incorporated', (r) => day(r.date)], ['Paid-up capital', (r) => rupees(r.capital)], ['Old name', (r) => r.old || 'None recorded']]
+function draw() {
+  const picked = [...list.querySelectorAll(':checked')].map((c) => R[c.value]).slice(0, 3)
+  count.textContent = `${picked.length} selected`
+  const same = facts.filter(([, f]) => new Set(picked.map(f)).size === 1), diff = facts.filter((f) => !same.includes(f))
+  panel.innerHTML = picked.length < 2 ? '<h2>Compare companies</h2><p>Tick 2 or 3 companies to see how they differ.</p>' : `<h2>What sets these ${picked.length} apart</h2><table><tbody>
+  ${[['Company number', (r) => `<span class="num">${r.number}</span>`], ...diff].map(([l, f]) => `<tr class="label"><th colspan="${picked.length}" scope="rowgroup">${l}</th></tr><tr>${picked.map((r) => `<td>${f(r)}</td>`).join('')}</tr>`).join('')}
+  <tr>${picked.map(() => '<td><button>Copy number</button></td>').join('')}</tr></tbody></table>
+  ${same.length ? `<p class="same">The same for ${picked.length === 2 ? 'both' : 'all'}: ${same.map(([l, f]) => `${l.toLowerCase()} (${f(picked[0])})`).join(', ')}</p>` : ''}<p style="margin-top:14px"><button class="close" onclick="document.body.classList.remove('showing')">Back to results</button></p>`
+}
+list.addEventListener('change', draw); draw()
+if (location.hash === '#compare') document.body.classList.add('showing')
+</script></html>

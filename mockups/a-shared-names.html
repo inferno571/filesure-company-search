@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mockup A: shared names</title>
+<link rel="stylesheet" href="shared.css"><style>
+.group { padding-top:22px; }
+.group h2 { font-size:19px; font-weight:600; }
+.group p { color:var(--soft); font-size:15px; margin-bottom:6px; }
+details { border-top:1px solid var(--line); }
+summary { list-style:none; cursor:pointer; display:grid; gap:0 16px; align-items:center; min-height:52px; padding:9px 8px; }
+summary::-webkit-details-marker { display:none; }
+summary:hover { background:var(--wash); }
+.state { font-weight:600; } .year { font-weight:600; font-variant-numeric:tabular-nums; }
+.tell mark { background:var(--mark); color:inherit; padding:1px 6px; margin:0 -6px; border-radius:3px; }
+.group .hint { font-size:14px; color:var(--ink); background:var(--mark); padding:5px 8px; border-top:1px solid var(--line); }
+.open { color:var(--accent); font-size:15px; }
+.facts { padding:4px 8px 18px; display:grid; gap:10px 32px; }
+.facts dt { color:var(--soft); font-size:14px; }
+.facts button { margin-top:4px; justify-self:start; }
+@media (min-width:640px) { summary { grid-template-columns:1.1fr 1.1fr .6fr 1.9fr 60px; } .facts { grid-template-columns:repeat(3,auto) 1fr; } .open { text-align:right; } }
+@media (max-width:639px) { summary { grid-template-columns:1fr auto; } .state { order:1; } .year { order:2; text-align:right; } .status { order:3; } .open { order:4; text-align:right; } .num { order:5; grid-column:1/-1; font-size:15px; color:var(--soft); } }
+</style><p class="sample">Sample data: 600 made-up companies, not a live register</p><main class="page"><div id="top"></div><div id="list"></div></main>
+<script src="shared.js"></script><script>
+const groups = []
+for (const r of R) { const g = groups.at(-1); g && g[0].name === r.name ? g.push(r) : groups.push([r]) }
+const twin = (g, r) => g.filter((o) => o.state === r.state && o.status === r.status)
+list.innerHTML = groups.map((g) => `<section class="group"><h2>${g[0].name}</h2>
+${g.length > 1 ? `<p>${g.length} companies have this exact name</p>` : ''}${g.map((r) => { const t = twin(g, r); const tell = t.length > 1
+  return `${tell && t[0] === r ? `<p class="hint" style="margin:0">${t.length} are ${r.status} in ${r.state}. Check the year.</p>` : ''}
+  <details ${r.number.endsWith('100685') ? 'open' : ''}><summary class="${tell ? 'tell' : ''}"><span class="state">${r.state}</span><span class="status ${r.status}">${r.status}</span><span class="year"><mark style="${tell ? '' : 'background:none'}">${r.year}</mark></span><span class="num">${r.number}</span><span class="open">Details</span></summary>
+  <dl class="facts"><div><dt>Incorporated</dt><dd>${day(r.date)}</dd></div><div><dt>Paid-up capital</dt><dd>${rupees(r.capital)}</dd></div><div><dt>Old name</dt><dd>${r.old || 'None recorded'}</dd></div><button>Copy number</button></dl></details>` }).join('')}</section>`).join('')
+</script></html>
