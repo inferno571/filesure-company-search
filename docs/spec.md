@@ -17,7 +17,7 @@ Old names are stored as a list of `{ name, changedOn? }`; this file has at most 
 
 ## 2. Matching
 
-**Prepare searches and names the same way.** Lower case, remove accents, drop `M/s` or `Messrs` at the start, and turn anything that is not a letter or digit into a space. `pvt` becomes `private`, `ltd` becomes `limited`, and `p` right before either form of limited becomes `private`. One wrong letter is allowed in the full words `private` and `limited`, but only after another word and with only endings after it, so "Primate Foods" keeps its first word. Every word except `private`, `limited` and `india` is a **main word**. Search only the first 200 characters, and say so when text is cut.
+**Prepare searches and names the same way.** Lower case, remove accents, drop `M/s` or `Messrs` at the start, and turn anything that is not a letter or digit into a space. `pvt` becomes `private`, `ltd` becomes `limited`, and `p` right before either form of limited becomes `private`. One wrong letter is allowed in the full words `private` and `limited`, but only after another word and with only endings after it, so "Primate Foods" keeps its first word. Every word except `private`, `limited` and `india` is a **main word**. Digits of any script count as 0 to 9. Search only the first 200 characters, dropping a word cut in half, and say so.
 
 **Name search.** Every main word typed must match a main word in the same name, in any order, or the company is not a result. Current and old names are checked separately. A typed word matches a name word that is the same (cost 0), starts with it (3 or more letters typed, cost 1), has one wrong letter (4 or more typed, cost 2) or two (8 or more typed, cost 3).
 
@@ -63,18 +63,20 @@ The page is **confident** only when, after filters, every main word typed is the
 |---|---|---|
 | Start | Empty search | All companies by ranking rule 4 |
 | `filters_hide_matches` | Only filters block a match | "No match in Karnataka. 2 match without filters." Buttons to remove each filter that helps, or all |
-| `not_found` | No name matches | "'X' is not in our records." Closest names, marked "Not exact". Offer the search minus one word, or say what to try |
+| `not_found` | No name matches | "'X' is not in our records." Closest names, marked "Not exact". Offer the search minus one word, or say what to try. For Hindi and other scripts, say the names are in English letters |
 | `number_not_found` | Valid number, no match | "This number is not in our records. Check each digit or search by name." |
 | `number_incomplete` | Incomplete, or 3 to 4 digits | "Type all 21 characters, or the last 6 digits." |
 | `keep_typing` | 1 or 2 characters, no match | "Keep typing. Type at least 3 letters of the name, or the last 6 digits of the number." |
 | `add_a_word` | Text, but no main word | "Add a word from the company's name." |
 | Load error | Data did not load | "Could not load the companies." Try again button |
 
+Filters and results appear together, so nothing jumps while loading.
+
 Never say a company does not exist. Rows are cards below 640 px and columns above. No sideways scroll at 320 px, 16 px input text, 44 px tap targets, full keyboard use, totals announced to screen readers, and outlines, focus and status dots that show in high contrast mode. Show search and CSV text as text, never as HTML.
 
 ## 6. Setup
 
-Vite and strict TypeScript, with no UI framework, search library or server. `npm run build` stops on a bad row or repeated number, and makes a static `dist/`. `search(companies, query, filters)` is a pure function that returns every match in order with the field that matched, or a state from section 5. Vitest runs the golden queries; Playwright checks the page at 390 and 1280 px.
+Vite and strict TypeScript, with no UI framework, search library or server. `npm run build` stops on a bad row or repeated number, and makes a static `dist/`. `search(companies, query, filters)` is a pure function that returns every match in order with the field that matched, or a state from section 5. Vitest runs the golden queries and Playwright checks the page at 390 and 1280 px, both on every push. Vercel hosts it, with a link preview and `noindex`.
 
 ## 7. What changes at 3 million+ companies
 

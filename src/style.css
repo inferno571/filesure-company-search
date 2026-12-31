@@ -29,9 +29,12 @@ body { display: flex; flex-direction: column; min-height: 100vh; background: #ff
 main { flex: 1; width: 100%; max-width: 992px; margin: 0 auto; padding: 24px 16px 48px; }
 button, input, select { font: inherit; color: inherit; }
 button, select, input[type='checkbox'] { cursor: pointer; }
+/* Two quick taps should press a button twice, not zoom the page. */
+a, button, select, label { touch-action: manipulation; -webkit-tap-highlight-color: rgb(168 96 185 / 20%); }
 a { color: var(--purple-dark); text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--purple-dark); outline-offset: 2px; }
-#summary:focus { outline: none; }
+/* Only the script moves focus to these. */
+[tabindex='-1']:focus { outline: none; }
 ul, ol { list-style: none; padding: 0; }
 
 /* Search */
@@ -45,6 +48,7 @@ ul, ol { list-style: none; padding: 0; }
 .try { color: var(--muted); }
 .example { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-height: 44px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 22px; color: var(--ink); text-decoration: none; }
 .example span { color: var(--muted); }
+.example b { font-weight: 400; }
 
 /* Filters */
 #filters { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-top: 24px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--quiet); }
@@ -63,7 +67,7 @@ legend { float: left; padding: 0; margin-right: 12px; line-height: 44px; }
 .remove span { font-size: 18px; }
 
 /* Results */
-#summary { margin-top: 24px; color: var(--ink); font-size: 16px; line-height: 24px; font-weight: 600; }
+#loading, #summary { margin-top: 24px; color: var(--ink); font-size: 16px; line-height: 24px; font-weight: 600; }
 #notices p { margin-top: 4px; }
 #results { margin-top: 12px; }
 .heads { display: none; }
@@ -80,11 +84,11 @@ mark { padding: 2px 6px; margin: 0 -6px 0 0; border-radius: 6px; background: var
 .state { grid-area: state; color: var(--ink); font-weight: 500; }
 .year { grid-area: year; text-align: right; color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
 .year-label { color: var(--muted); font-weight: 400; }
-.status { grid-area: status; }
-.status::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border: 2px solid var(--muted); border-radius: 50%; }
+.status { position: relative; grid-area: status; padding-left: 18px; }
+.status::before { content: ''; position: absolute; top: 4px; left: 0; width: 8px; height: 8px; border: 2px solid var(--muted); border-radius: 50%; }
 .status.active::before { border-color: var(--green); background: var(--green); }
 .number { grid-area: number; display: flex; align-items: center; gap: 4px; min-width: 0; }
-.digits { color: var(--ink); font-family: var(--mono); }
+.digits { color: var(--ink); font-family: var(--mono); white-space: nowrap; }
 .copy, .toggle { min-height: 44px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--purple-dark); font-weight: 500; }
 .copy { min-width: 68px; }
 .copy-help { grid-column: 1 / -1; margin-bottom: 8px; color: var(--warm-ink); font-weight: 500; }
@@ -113,7 +117,7 @@ mark { padding: 2px 6px; margin: 0 -6px 0 0; border-radius: 6px; background: var
 #pages .step { padding: 0 10px; }
 #pages a[aria-current] { background: var(--purple-dark); color: #fff; }
 .gap { min-width: 20px; }
-.off { color: var(--muted); font-weight: 400; }
+.off { color: var(--muted); }
 
 footer { padding: 16px; border-top: 1px solid var(--line); background: var(--quiet); text-align: center; }
 
@@ -124,7 +128,8 @@ footer { padding: 16px; border-top: 1px solid var(--line); background: var(--qui
   .remove:hover { border-color: var(--purple); }
   .copy:hover, .toggle:hover { background: var(--purple-pale); }
   .action:hover { background: var(--purple-pale); }
-  #pages a:hover { background: var(--purple-pale); }
+  .closest a:hover { color: #6f3e7b; }
+  #pages a:not([aria-current]):hover { background: var(--purple-pale); }
 }
 
 @media (max-width: 639px) {
@@ -158,7 +163,7 @@ footer { padding: 16px; border-top: 1px solid var(--line); background: var(--qui
 /* Small tablets: tighter columns, so state names are not split. */
 @media (min-width: 640px) and (max-width: 799px) {
   main { padding-inline: 16px; }
-  .heads, .facts { grid-template-columns: minmax(84px, 1fr) minmax(90px, 1fr) 44px 248px 84px; gap: 0 12px; }
+  .heads, .facts { grid-template-columns: minmax(84px, 1fr) minmax(110px, 1fr) 44px 252px 84px; gap: 0 8px; }
 }
 
 /* High contrast mode replaces our colours and removes shadows, so use its own colours where colour or a shadow did the work. */

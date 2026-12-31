@@ -1,6 +1,6 @@
 /** Company search. The rules are in docs/spec.md, sections 2 to 5. */
 import type { Company, OldName } from './company.ts'
-import { readSearch } from './number.ts'
+import { plainDigits, readSearch, WORD } from './number.ts'
 
 export interface Filters {
   /** One state, or null for all. */
@@ -53,7 +53,9 @@ export interface SearchResult {
 }
 
 export const MAX_QUERY_LENGTH = 200
-const ENDINGS = ['private', 'limited', 'india']
+/** Every way an ending is written, and the ending it means. */
+const WRITTEN = new Map([['private', 'private'], ['pvt', 'private'], ['limited', 'limited'], ['ltd', 'limited'], ['india', 'india']])
+const ENDINGS = [...new Set(WRITTEN.values())]
 
 interface Prepared {
   main: string[]
@@ -62,7 +64,6 @@ interface Prepared {
   /** True when the text ends in a main word, which may be half typed. */
   isLastOpen: boolean
   endings: string
-  hasIndia: boolean
 }
 interface Pair {
   text: string
@@ -83,8 +84,8 @@ interface Ranked {
 }
 
 export function search(companies: readonly Company[], query: string, filters: Filters = {}): SearchResult {
-  const text = query.slice(0, MAX_QUERY_LENGTH)
-  const found = find(companies, text)
+  const text = cut(query)
+  const found = findOnce(companies, text)
   const shown = found.ranked.filter(({ match }) => passes(match.company, filters))
   const best = shown[0]
   const emptyState = best ? null : found.ranked.length > 0 ? 'filters_hide_matches' : found.emptyState
@@ -103,6 +104,14 @@ export function search(companies: readonly Company[], query: string, filters: Fi
   }
 }
 
+/** The first part of a very long search. The last word is dropped if the limit falls inside it, unless it is the only one. */
+function cut(query: string): string {
+  const start = query.slice(0, MAX_QUERY_LENGTH)
+  if (!/^\S/.test(query.slice(MAX_QUERY_LENGTH))) return start
+  const wholeWords = start.replace(/\S+$/, '')
+  return wholeWords.trim() === '' ? start : wholeWords
+}
+
 interface Found {
   /** Every match in order, before filters. */
   ranked: Ranked[]
@@ -112,6 +121,13 @@ interface Found {
   typed: Prepared | null
   ignoredDigits: string | null
   numberInText: boolean
+}
+
+/** The page needs each search several times, for the results and every filter count, so the last one is kept. */
+let last: { companies: readonly Company[]; text: string; found: Found } | null = null
+function findOnce(companies: readonly Company[], text: string): Found {
+  if (last?.companies !== companies || last.text !== text) last = { companies, text, found: find(companies, text) }
+  return last.found
 }
 
 function find(companies: readonly Company[], text: string): Found {
@@ -159,16 +175,7 @@ const MAX_CLOSEST = 5
 
 /** Up to five different names that miss the fewest typed letters, if any is reasonably close. */
 function closestNames(companies: readonly Company[], typed: Prepared, filters: Filters): SearchResult['closest'] {
-  const known = new Map<string, number>()
-  const missed = (word: string, target: string) => {
-    const key = `${word} ${target}`
-    let wrong = known.get(key)
-    if (wrong === undefined) {
-      wrong = target.startsWith(word) ? 0 : Math.min(word.length, wrongLetters(word, target, Infinity))
-      known.set(key, wrong)
-    }
-    return wrong
-  }
+  const missed = remember((word, target) => (target.startsWith(word) ? 0 : wrongLetters(word, target, Infinity)))
   const byName = new Map<string, { count: number; ranked: Ranked }>()
   for (const company of companies) {
     if (!passes(company, filters)) continue
@@ -202,9 +209,10 @@ export const mainWords = (name: string): string[] => prepare(name).main
 const BUSINESS_PREFIX = /^[^\p{L}\p{N}]*(?:m\s*[/\\\u2044\u2215]\s*s|messrs)(?![\p{L}\p{N}])/u
 
 function prepare(text: string): Prepared {
-  const plain = text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(BUSINESS_PREFIX, ' ')
-  const words = plain.match(/[\p{L}\p{N}]+/gu) ?? []
-  const full = words.map((word) => (word === 'pvt' ? 'private' : word === 'ltd' ? 'limited' : word))
+  // Only accents are removed. Other marks, such as Hindi vowel signs, are part of the word.
+  const plain = plainDigits(text).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(BUSINESS_PREFIX, ' ')
+  const words = plain.match(WORD) ?? []
+  const full = words.map((word) => WRITTEN.get(word) ?? word)
   // A misspelled ending counts only at the end, after another word: "Foods Privte Limited", but not "Primate Foods".
   for (let i = full.length - 1; i > 0; i--) {
     const meant = ENDINGS.includes(full[i]!) ? full[i] : ['private', 'limited'].find((e) => wrongLetters(full[i]!, e, 1) <= 1)
@@ -225,7 +233,6 @@ function prepareWords(words: readonly string[]): Prepared {
     pairs: joinNeighbours(main),
     isLastOpen: main.length > 0 && main.at(-1) === words.at(-1),
     endings: ENDINGS.filter((word) => words.includes(word)).join(' '),
-    hasIndia: words.includes('india'),
   }
 }
 
@@ -233,8 +240,7 @@ function prepareWords(words: readonly string[]): Prepared {
 function finishEnding(typed: Prepared): Prepared | null {
   const last = typed.main.at(-1)
   if (!typed.isLastOpen || last === undefined) return null
-  const meant = Object.entries({ private: 'private', pvt: 'private', limited: 'limited', ltd: 'limited', india: 'india' })
-    .find(([written]) => written.startsWith(last))?.[1]
+  const meant = [...WRITTEN].find(([written]) => written.startsWith(last))?.[1]
   return meant === undefined ? null : prepareWords([...typed.main.slice(0, -1), ...typed.endings.split(' ').filter(Boolean), meant])
 }
 
@@ -261,7 +267,7 @@ function namesOf(company: Company) {
 
 /** Companies with a name that matches every main word typed. Each is listed once, by its closest name. */
 function matchNames(companies: readonly Company[], typed: Prepared, ignoredWord: string | null): Ranked[] {
-  const cost = wordCosts()
+  const cost = remember(wordCost)
   const ranked: Ranked[] = []
   for (const company of companies) {
     let best: Ranked | null = null
@@ -303,7 +309,7 @@ function matchWithoutOneWord(companies: readonly Company[], typed: Prepared): Ra
  * The cheapest way to match every typed word, or null. Neighbouring words may be joined on either side, but only with
  * fewer wrong letters than the shorter word has. Otherwise "LG Steels" would match "Steels" with "LG" as two typos.
  */
-function matchWords(typed: Prepared, name: Prepared, cost: WordCost): WordMatch | null {
+function matchWords(typed: Prepared, name: Prepared, cost: typeof wordCost): WordMatch | null {
   const best: (WordMatch | null)[] = [{ cost: 0, misspelled: false, used: new Set() }]
   const extend = (
     end: number, before: WordMatch | null | undefined, word: string, target: string, positions: number[], shorter = Infinity,
@@ -343,20 +349,19 @@ function matchWords(typed: Prepared, name: Prepared, cost: WordCost): WordMatch 
   return best[typed.main.length] ?? null
 }
 
-type WordCost = (typed: string, target: string) => number | null
-
-/** 0 the same, 1 the start of the word, 2 one wrong letter, 3 two wrong letters, null no match. */
-function wordCosts(): WordCost {
-  const known = new Map<string, Map<string, number | null>>()
+/** Keeps the answer for each pair of words, because names share many words. */
+function remember<T>(compare: (typed: string, target: string) => T): (typed: string, target: string) => T {
+  const known = new Map<string, Map<string, T>>()
   return (typed, target) => {
     let targets = known.get(typed)
     if (!targets) known.set(typed, (targets = new Map()))
-    let cost = targets.get(target)
-    if (cost === undefined) targets.set(target, (cost = wordCost(typed, target)))
-    return cost
+    let answer = targets.get(target)
+    if (answer === undefined) targets.set(target, (answer = compare(typed, target)))
+    return answer
   }
 }
 
+/** 0 the same, 1 the start of the word, 2 one wrong letter, 3 two wrong letters, null no match. */
 function wordCost(typed: string, target: string): number | null {
   if (typed === target) return 0
   if (typed.length >= 3 && target.startsWith(typed)) return 1
@@ -388,7 +393,7 @@ function wrongLetters(a: string, b: string, limit: number): number {
 
 function endingRank(typed: Prepared, name: Prepared): number {
   if (typed.endings !== '' && typed.endings === name.endings) return 0
-  return typed.hasIndia && name.hasIndia ? 1 : 2
+  return typed.endings.includes('india') && name.endings.includes('india') ? 1 : 2
 }
 
 function compareRanked(a: Ranked, b: Ranked): number {

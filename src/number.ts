@@ -2,7 +2,17 @@
 
 /** The official layout: L or U, then # for a digit and A for a letter. */
 const LAYOUT = 'L#####AA####AAA######'
-const WORD = /[\p{L}\p{N}]+/gu
+/** Letters, digits, and the marks that belong to them, such as Hindi vowel signs. */
+export const WORD = /[\p{L}\p{M}\p{N}]+/gu
+
+/** Turns the digits of any script into 0 to 9. In Unicode, each set of ten runs in order from zero. */
+export const plainDigits = (text: string): string =>
+  text.replace(/[^\P{Nd}0-9]/gu, (digit) => {
+    const code = digit.codePointAt(0)!
+    let first = code
+    while (/\p{Nd}/u.test(String.fromCodePoint(first - 1))) first -= 1
+    return String((code - first) % 10)
+  })
 
 export type Reading =
   /** Full numbers, or the last six digits of one. */
@@ -11,7 +21,8 @@ export type Reading =
   /** The text to search names with, any digits left out of it, and what to say if no name matches. */
   | { kind: 'name'; text: string; ignoredDigits: string | null; ifNothing: 'not_found' | 'number_incomplete' | 'keep_typing' }
 
-export function readSearch(text: string): Reading {
+export function readSearch(typed: string): Reading {
+  const text = plainDigits(typed)
   // "CIN" in front of a number is a label, not part of it, even with no space after it.
   const words = text.replace(/^[^\p{L}\p{N}]*cin(?=[^\p{L}\p{N}]|$|[lu]\d)/iu, '').toUpperCase().match(WORD) ?? []
   const plain = words.join('')

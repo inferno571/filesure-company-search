@@ -4,3 +4,4 @@ public/companies.json
 test-results/
 screenshots/
 .playwright-cli/
+.vercel/

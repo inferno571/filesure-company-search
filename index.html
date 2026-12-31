@@ -4,8 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Company search</title>
-    <meta name="description" content="Find a company by its name, old name or number. Sample data." />
-    <link rel="icon" href="data:," />
+    <meta name="description" content="Find a company by its name, old name or number. Sample data, not a live register." />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/companies.json" as="fetch" crossorigin />
     <link rel="stylesheet" href="/src/style.css" />
     <script type="module" src="/src/main.ts"></script>
   </head>
@@ -26,7 +28,8 @@
         <fieldset id="statuses"><legend>Status</legend></fieldset>
       </div>
       <div id="active" hidden></div>
-      <section aria-labelledby="summary">
+      <p id="loading" tabindex="-1">Loading companies…</p>
+      <section aria-labelledby="summary" hidden>
         <h2 id="summary" tabindex="-1" aria-describedby="notices">Loading companies…</h2>
         <div id="notices"></div>
         <div id="results"></div>

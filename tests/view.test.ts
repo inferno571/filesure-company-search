@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import type { Company } from '../src/company.ts'
 import { search } from '../src/search.ts'
 import {
-  filterCounts, fullDate, groupPage, helpfulRemovals, pageLinks, pickExamples, readAddress, rupees, writeAddress, type View,
+  filterCounts, fullDate, groupPage, helpfulRemovals, needsEnglishLetters, pageLinks, pickExamples, readAddress, rupees, writeAddress, type View,
 } from '../src/view.ts'
 
 let serial = 0
@@ -94,6 +94,12 @@ describe('closest names', () => {
     expect(search(all, 'walooruss', { state: 'Assam' }).closest).toEqual([])
   })
   test('offers nothing when nothing is close', () => expect(search(all, 'pqrstuv').closest).toEqual([]))
+})
+
+test('asks for English letters only when the search has none and the data has nothing else', () => {
+  for (const query of ['ज़ेबरा लैंप', 'ஜீப்ரா', 'Зебра']) expect(needsEnglishLetters(all, query)).toBe(true)
+  for (const query of ['zebra', 'zebra लैंप', 'Zébra', '१२३४५६', '?!', '']) expect(needsEnglishLetters(all, query)).toBe(false)
+  expect(needsEnglishLetters([...all, company('ज़ेबरा लिमिटेड', 'Goa', 2011)], 'लैंप')).toBe(false)
 })
 
 test('examples are picked from the data and do what they say', () => {

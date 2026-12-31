@@ -50,6 +50,7 @@ const states: { name: string; address: string; title: string | RegExp; also?: st
   { name: '20-keep-typing', address: find('ma'), title: 'Keep typing.', also: ['Type at least 3 letters of the name, or the last 6 digits of the number.'] },
   { name: '21-number-in-text', address: find('Manthan Logistics Pvt Ltd, CIN: U16488TG1997PTC100685'), title: '1 company, showing 1 to 1', also: ['Searched for the company number only, not the text around it.'] },
   { name: '22-pin-code', address: find('M/s Manthan Logistics Pvt Ltd, Hyderabad 500001'), title: '7 companies, showing 1 to 7', also: ['Ignored “500001”. Only the name was searched.', 'Ignored “hyderabad”.'] },
+  { name: '25-hindi', address: find('मंथन लॉजिस्टिक्स'), title: '“मंथन लॉजिस्टिक्स” is not in our records.', also: ['The names in our records are in English letters.'] },
 ]
 for (const { name, address, title, also = [] } of states) {
   test(name, async ({ page }) => {
@@ -216,6 +217,88 @@ test('the hint fits on one line at 360 px', async ({ page }) => {
   expect((await page.locator('#hint').boundingBox())!.height).toBe(20)
 })
 
+test('the number, state and status stay on one line on sharp screens and at 200% zoom', async ({ browser }) => {
+  test.skip(test.info().project.name !== 'laptop')
+  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 640, height: 400 } })
+  for (const width of [320, 640, 700, 799, 800, 1024]) {
+    await page.setViewportSize({ width, height: 400 })
+    await open(page, find('manthan logistics'))
+    await page.evaluate(() => document.fonts.ready)
+    const heights = await page.locator('.digits').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().height))
+    expect(Math.max(...heights), `height at ${width} px`).toBeLessThan(25)
+    const [number, copy] = [(await page.locator('.digits').first().boundingBox())!, (await page.locator('.copy').first().boundingBox())!]
+    expect(number.x + number.width, `${width} px`).toBeLessThanOrEqual(copy.x)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    // One-word states and statuses stay whole, on the same line as the status dot.
+    const tall = await page.locator('.state, .status').evaluateAll((all) => all.filter((e) => !/\s/.test(e.textContent!) && e.getBoundingClientRect().height > 25).map((e) => e.textContent))
+    expect(tall, `${width} px`).toEqual([])
+  }
+  await page.close()
+})
+
+test('nothing jumps down the page while the data loads', async ({ page }) => {
+  await page.route('**/companies.json', async (route) => {
+    await new Promise((done) => setTimeout(done, 400))
+    await route.continue()
+  })
+  for (const address of ['', find('manthan logistics'), find('bajaj electricals')]) {
+    await page.goto(`/${address}`)
+    await expect(page.getByText('Loading companies…').first()).toBeVisible()
+    await expect(page.locator('#loading')).toBeHidden()
+    const shift = await page.evaluate(() => new Promise<number>((done) => {
+      let total = 0
+      new PerformanceObserver((list) => list.getEntries().forEach((entry) => (total += (entry as unknown as { value: number }).value))).observe({ type: 'layout-shift', buffered: true })
+      setTimeout(() => done(total), 300)
+    }))
+    expect(shift, address || 'start').toBeLessThan(0.1)
+  }
+})
+
+test('every control stays readable under the mouse', async ({ page }) => {
+  test.skip(test.info().project.name !== 'laptop')
+  for (const address of ['?page=2', find('bajaj electricals'), find('steels', '&state=Rajasthan&status=Active')]) {
+    await open(page, address)
+    for (const control of await page.locator('main :is(a, button):visible').all()) {
+      await control.hover()
+      const { text, contrast } = await control.evaluate((e) => {
+        const light = (color: string) => {
+          const [r, g, b] = color.match(/[\d.]+/g)!.slice(0, 3).map((n) => (Number(n) / 255 <= 0.04045 ? Number(n) / 255 / 12.92 : ((Number(n) / 255 + 0.055) / 1.055) ** 2.4))
+          return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05
+        }
+        const { color, backgroundColor } = getComputedStyle(e)
+        const [a, b] = [light(color), backgroundColor === 'rgba(0, 0, 0, 0)' ? 1.05 : light(backgroundColor)]
+        return { text: e.textContent, contrast: Math.max(a, b) / Math.min(a, b) }
+      })
+      expect(contrast, `"${text}" on ${address}`).toBeGreaterThanOrEqual(4.5)
+    }
+  }
+})
+
+test('names and numbers are marked so a browser never translates them', async ({ page }) => {
+  await open(page, find('harbourly electricals'))
+  const unmarked = page.locator(':is(.group h3, .digits, .formerly span, .closest a, .example b):not([translate="no"])')
+  await expect(page.locator('.formerly span[translate="no"]').first()).toBeVisible()
+  await expect(unmarked).toHaveCount(0)
+  await open(page, find('bajaj electricals'))
+  await expect(page.locator('.closest a[translate="no"]').first()).toBeVisible()
+  await expect(unmarked).toHaveCount(0)
+})
+
+test('"Try again" never loses the keyboard', async ({ page }) => {
+  await page.route('**/companies.json', (route) => route.abort())
+  await page.goto('/')
+  const again = page.getByRole('button', { name: 'Try again' })
+  await again.focus()
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press('Enter')
+    await expect(again).toBeFocused()
+  }
+  await page.unroute('**/companies.json')
+  await page.keyboard.press('Enter')
+  await expect(summary(page)).toHaveText(/^600 companies/)
+  await expect(summary(page)).toBeFocused()
+})
+
 test('pausing at any point while typing a name never says it is missing', async ({ page }) => {
   await open(page)
   for (const part of ['ma', 'nthan', ' l', 'ogistics', ' pri', 'vate', ' li']) {
@@ -295,5 +378,22 @@ test('no word is split in the columns at in-between widths', async ({ page }) =>
     const split = await page.locator('.facts > *').evaluateAll((cells) => cells.filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent))
     expect(split, `${width} px`).toEqual([])
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+})
+
+test('the page has an icon, a link preview and a noindex tag, and loads the companies once', async ({ page, request }) => {
+  let loads = 0
+  page.on('request', (sent) => { if (sent.url().endsWith('/companies.json')) loads += 1 })
+  await open(page)
+  expect(loads).toBe(1)
+  await expect(page).toHaveTitle('Company search')
+  const content = (selector: string) => page.locator(`head > ${selector}`).getAttribute('content')
+  expect(await content('meta[name=robots]')).toBe('noindex')
+  expect(await content('meta[name=description]')).toBe(await content('meta[property="og:description"]'))
+  expect(await content('meta[property="og:title"]')).toBe('Company search')
+  const icon = await page.locator('head > link[rel=icon]').getAttribute('href')
+  for (const [address, type] of [[icon, 'image/svg+xml'], [await content('meta[property="og:image"]'), 'image/png']] as const) {
+    const answer = await request.get(new URL(address!, page.url()).href)
+    expect(answer.headers()['content-type']).toBe(type)
   }
 })

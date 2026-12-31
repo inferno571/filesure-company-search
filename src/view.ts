@@ -38,6 +38,14 @@ export function writeAddress({ query, state, statuses, page }: View): string {
   return text === '' ? '' : `?${text}`
 }
 
+// ---------- other scripts ----------
+
+/** True when a search is written in another script, such as Hindi, and every name in the data uses English letters. */
+export function needsEnglishLetters(companies: readonly Company[], query: string): boolean {
+  const isOtherScript = (text: string) => /\p{L}/u.test(text) && !/\p{Script=Latin}/u.test(text)
+  return isOtherScript(query) && !companies.some(({ name, oldNames }) => [name, ...oldNames.map((old) => old.name)].some(isOtherScript))
+}
+
 // ---------- groups ----------
 
 export interface Row {
@@ -61,20 +69,17 @@ export function groupPage(matches: readonly Match[], page: number): Group[] {
   const twins = groupBy(matches, twinKey)
   const sameName = groupBy(matches, (match) => match.company.name)
   const groups: Group[] = []
-  let noted = new Set<string>()
   for (const match of matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)) {
     const { name, state, status } = match.company
     let group = groups.at(-1)
     if (!group || group.name !== name || group.ignoredWord !== match.ignoredWord) {
       group = { name, count: sameName.get(name)!.length, ignoredWord: match.ignoredWord, rows: [] }
       groups.push(group)
-      noted = new Set()
     }
     const alike = twins.get(twinKey(match))!
     const years = new Set(alike.map((twin) => yearOf(twin.company)))
     const check = alike.length === 1 ? null : years.size === alike.length ? 'year' : 'number'
-    const isFirst = check !== null && !noted.has(twinKey(match))
-    noted.add(twinKey(match))
+    const isFirst = check !== null && !group.rows.some((row) => twinKey(row.match) === twinKey(match))
     const note = `${alike.length} are ${status} in ${state}. Check the ${check === 'year' ? 'year' : 'company number'}.`
     group.rows.push({ match, check, note: isFirst ? note : null })
   }
@@ -95,9 +100,10 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string
 
 /** How many results each filter choice would give, with the other filter left as it is. */
 export function filterCounts(companies: readonly Company[], query: string, { state = null, statuses = [] }: Filters) {
+  const { matches } = search(companies, query)
   const count = (filters: Filters, key: 'state' | 'status') => {
     const counts = new Map<string, number>()
-    for (const { company } of search(companies, query).matches) {
+    for (const { company } of matches) {
       if (passes(company, filters)) counts.set(company[key], (counts.get(company[key]) ?? 0) + 1)
     }
     return counts
@@ -105,14 +111,17 @@ export function filterCounts(companies: readonly Company[], query: string, { sta
   return { states: count({ statuses }, 'state'), statuses: count({ state }, 'status') }
 }
 
+/** Each active filter, with the view that is left once it is removed. */
+export function filterRemovals(view: View): { label: string; view: View }[] {
+  const removals = view.statuses.map((status) => ({
+    label: status, view: { ...view, statuses: view.statuses.filter((s) => s !== status), page: 1 },
+  }))
+  return view.state ? [{ label: view.state, view: { ...view, state: null, page: 1 } }, ...removals] : removals
+}
+
 /** The active filters that would show results if removed on their own. */
 export function helpfulRemovals(companies: readonly Company[], view: View): { label: string; view: View; count: number }[] {
-  const options: { label: string; view: View }[] = []
-  if (view.state) options.push({ label: view.state, view: { ...view, state: null, page: 1 } })
-  for (const status of view.statuses) {
-    options.push({ label: status, view: { ...view, statuses: view.statuses.filter((s) => s !== status), page: 1 } })
-  }
-  return options
+  return filterRemovals(view)
     .map((option) => ({ ...option, count: search(companies, view.query, option.view).matches.length }))
     .filter(({ count }) => count > 0)
 }
@@ -155,16 +164,18 @@ function withTypo(name: string): string {
 
 export const yearOf = (company: Company): string => company.incorporated.slice(0, 4)
 
+// Every row drawn uses these, and making them is slow, so they are made once.
+const longDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const indianNumber = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
+
 /** 1997-10-23 becomes 23 October 1997. */
-export const fullDate = (date: string): string =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+export const fullDate = (date: string): string => longDate.format(new Date(`${date}T00:00:00Z`))
 
 /** 42900000 becomes ₹4,29,00,000 (₹4.29 crore). */
 export function rupees(amount: number): string {
-  const inIndian = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 2 })
-  const full = `₹${inIndian(amount)}`
-  if (amount >= 1e7) return `${full} (₹${inIndian(amount / 1e7)} crore)`
-  if (amount >= 1e5) return `${full} (₹${inIndian(amount / 1e5)} lakh)`
+  const full = `₹${indianNumber.format(amount)}`
+  if (amount >= 1e7) return `${full} (₹${indianNumber.format(amount / 1e7)} crore)`
+  if (amount >= 1e5) return `${full} (₹${indianNumber.format(amount / 1e5)} lakh)`
   return full
 }
 

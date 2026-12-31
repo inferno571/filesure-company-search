@@ -237,6 +237,24 @@ describe('half-typed words', () => {
   }, 30_000)
 })
 
+describe('other scripts', () => {
+  const hindi = company('टाटा स्टील लिमिटेड')
+  test('a Hindi word is a whole word, with its vowel signs', () => {
+    expect(search(all, 'टाटा')).toMatchObject({ matches: [], emptyState: 'not_found' })
+    expect(search([hindi], 'टाटा स्टील')).toMatchObject({ matches: [{ company: hindi }], confident: true })
+    expect(search([hindi], 'टीटी सटल').matches).toEqual([])
+  })
+  test('accents on English letters still do not matter', () => {
+    expect(search(all, 'Séaside Teå')).toMatchObject({ confident: true, matches: [{}, {}] })
+  })
+  test.each(['०१२३४५६७८९', '٠١٢٣٤٥٦٧٨٩', '০১২৩৪৫৬৭৮৯', '௦௧௨௩௪௫௬௭௮௯'])('digits of any script are digits: %s', (ten) => {
+    const inScript = (text: string) => text.replace(/\d/g, (digit) => [...ten][Number(digit)]!)
+    expect(found(inScript(toys.number))).toEqual([toys])
+    expect(found(inScript(toys.number.slice(-6)))).toEqual([toys])
+    expect(search(all, `woodpecker toys ${inScript('403001')}`)).toMatchObject({ matches: [{ company: toys }], ignoredDigits: '403001' })
+  })
+})
+
 describe('nothing found', () => {
   test('offers the search minus one word, counted under the same filters', () => {
     expect(search(all, 'woodpecker boats').suggestions).toEqual([{ query: 'woodpecker', count: 2 }])
@@ -255,6 +273,13 @@ describe('odd input', () => {
   test('uses only the first part of a very long search and says so', () => {
     const query = `woodpecker toys${' '.repeat(MAX_QUERY_LENGTH)}zenith`
     expect(search(all, query)).toMatchObject({ matches: [{ company: toys }], wasCut: true })
+  })
+  test('never cuts a word in half, unless it is the only one', () => {
+    const filler = 'woodpecker toys '.repeat(20)
+    for (let extra = 0; extra < 16; extra++) {
+      expect(search(all, `${' '.repeat(extra)}${filler}`)).toMatchObject({ confident: true, wasCut: true, matches: [{ company: toys }] })
+    }
+    expect(search(all, 'woodpecker'.repeat(30))).toMatchObject({ emptyState: 'not_found', wasCut: true })
   })
   test('leaves the list it was given alone', () => {
     const before = [...all]
