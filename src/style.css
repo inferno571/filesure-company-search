@@ -41,8 +41,12 @@ ul, ol { list-style: none; padding: 0; }
 .search-box { display: flex; align-items: center; height: 48px; padding: 2px; border: 1px solid var(--line-input); border-radius: 14px; background: #fff; }
 .search-box:focus-within { border-color: var(--purple-dark); box-shadow: 0 0 0 1px var(--purple-dark); }
 .search-box input { flex: 1; min-width: 0; height: 100%; padding: 0 8px 0 14px; border: 0; background: none; color: var(--ink); font-size: 16px; line-height: 24px; outline: none; }
+.search-box input::placeholder { color: var(--muted); opacity: 1; }
+.search-box input::-webkit-search-cancel-button { display: none; }
 .search-box button { height: 42px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--purple-dark); color: #fff; font-weight: 600; }
+.search-box #clear { width: 44px; height: 44px; padding: 0; background: none; color: var(--muted); font-size: 24px; font-weight: 400; }
 #hint { margin-top: 8px; }
+#sample { color: var(--muted); }
 
 #examples { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
 .try { color: var(--muted); }
@@ -103,7 +107,6 @@ mark { padding: 2px 6px; margin: 0 -6px 0 0; border-radius: 6px; background: var
 /* Nothing found */
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .action { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--purple-dark); border-radius: 6px; background: #fff; color: var(--purple-dark); font-weight: 500; text-decoration: none; }
-.closest-title { margin-top: 4px; color: var(--ink); font-size: 14px; line-height: 20px; font-weight: 600; }
 .closest li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .closest a { padding: 12px 0; font-weight: 500; }
 .tag { padding: 1px 8px; border: 1px solid var(--line-input); border-radius: 10px; font-size: 12px; line-height: 18px; }
@@ -124,6 +127,7 @@ footer { padding: 16px; border-top: 1px solid var(--line); background: var(--qui
 /* Touch screens keep a hover style after a tap, so only use it with a mouse. */
 @media (hover: hover) {
   .search-box button:hover { background: #6f3e7b; }
+  .search-box #clear:hover { background: none; color: var(--ink); }
   .example:hover { border-color: var(--purple); background: var(--purple-pale); }
   .remove:hover { border-color: var(--purple); }
   .copy:hover, .toggle:hover { background: var(--purple-pale); }
@@ -145,7 +149,7 @@ footer { padding: 16px; border-top: 1px solid var(--line); background: var(--qui
 @media (min-width: 640px) {
   main { padding: 40px 24px 64px; }
   .search-box { height: 56px; padding: 6px; }
-  .search-box button { padding: 0 24px; }
+  .search-box button[type="submit"] { padding: 0 24px; }
   .heads, .facts { grid-template: 'state status year number toggle' / minmax(0, 1.1fr) minmax(0, 1.2fr) 52px 262px 92px; gap: 0 16px; }
   .heads { display: grid; margin-bottom: -1px; padding: 8px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 18px; }
   .group li { padding: 4px 0; }
@@ -169,7 +173,7 @@ footer { padding: 16px; border-top: 1px solid var(--line); background: var(--qui
 /* High contrast mode replaces our colours and removes shadows, so use its own colours where colour or a shadow did the work. */
 @media (forced-colors: active) {
   .search-box:focus-within { outline: 2px solid Highlight; outline-offset: 2px; }
-  .search-box button { border: 1px solid ButtonText; }
+  .search-box button[type="submit"] { border: 1px solid ButtonText; }
   .status::before { border-color: CanvasText; }
   .status.active::before { background: CanvasText; }
   #pages a[aria-current] { border: 2px solid Highlight; }

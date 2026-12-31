@@ -130,7 +130,7 @@ if (chosen) {
   console.log(`${name}
   exact names first          ${s.exact.toFixed(1)}% of ${s.exactCount}
   golden queries in top 3    ${s.golden.toFixed(1)}% of ${goldenHits.length}   (whole list in order ${s.order.toFixed(1)}%)
-  single typos in top 3      ${s.typo.toFixed(1)}% of ${s.typoCount}   (that exact company ${s.row.toFixed(1)}%)
+  single typos in top 3      ${s.typo.toFixed(1)}% of ${s.typoCount}   (that exact company, names typed in full: ${s.row.toFixed(1)}%)
   absent, confident hits     ${s.sure} of ${s.absent}   (any result at all ${s.any})
   time per search            ${((performance.now() - start) / searches).toFixed(2)} ms
 `)

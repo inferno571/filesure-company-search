@@ -1,6 +1,6 @@
 /** Company search. The rules are in docs/spec.md, sections 2 to 5. */
 import type { Company, OldName } from './company.ts'
-import { plainDigits, readSearch, WORD } from './number.ts'
+import { plainDigits, readSearch, swappedBack, WORD } from './number.ts'
 
 export interface Filters {
   /** One state, or null for all. */
@@ -44,6 +44,10 @@ export interface SearchResult {
   suggestions: { query: string; count: number }[]
   /** For "not_found": the nearest names, which are not matches, and how many companies have or had each. */
   closest: { name: string; count: number }[]
+  /** Characters of a company number that were read as others, such as "O as 0", and the numbers searched for. */
+  corrected: { changes: string[]; numbers: string[] } | null
+  /** Companies whose number is the one typed with two neighbouring characters swapped. They are not matches. */
+  didYouMean: Company[]
   /** Digits beside a name that were left out of the search, such as a PIN code. */
   ignoredDigits: string | null
   /** True when a full company number was found inside other text, and the rest was not searched. */
@@ -73,8 +77,8 @@ interface Pair {
 interface WordMatch {
   cost: number
   misspelled: boolean
-  /** Positions of the name's main words that were matched. */
-  used: ReadonlySet<number>
+  /** The name's main words that were matched, one bit for each position. */
+  used: number
 }
 interface Ranked {
   match: Match
@@ -98,6 +102,8 @@ export function search(companies: readonly Company[], query: string, filters: Fi
     countWithoutFilters: found.ranked.length,
     suggestions: emptyState === 'not_found' && found.typed ? suggest(companies, found.typed, filters) : [],
     closest: emptyState === 'not_found' && found.typed ? closestNames(companies, found.typed, filters) : [],
+    corrected: found.corrected,
+    didYouMean: best ? [] : found.didYouMean,
     ignoredDigits: found.ignoredDigits,
     numberInText: found.numberInText,
     wasCut: query.length > MAX_QUERY_LENGTH,
@@ -121,6 +127,8 @@ interface Found {
   typed: Prepared | null
   ignoredDigits: string | null
   numberInText: boolean
+  corrected: SearchResult['corrected']
+  didYouMean: Company[]
 }
 
 /** The page needs each search several times, for the results and every filter count, so the last one is kept. */
@@ -131,16 +139,29 @@ function findOnce(companies: readonly Company[], text: string): Found {
 }
 
 function find(companies: readonly Company[], text: string): Found {
-  const nothing: Found = { ranked: [], emptyState: 'not_found', typed: null, ignoredDigits: null, numberInText: false }
+  const nothing: Found = {
+    ranked: [], emptyState: 'not_found', typed: null, ignoredDigits: null, numberInText: false, corrected: null, didYouMean: [],
+  }
   const exact = (list: readonly Company[], field: Match['field']) =>
     list.map((company): Ranked => ({ match: { company, field }, cost: 0, misspelled: false, ending: 0 })).sort(compareRanked)
   if (text.trim() === '') return { ...nothing, ranked: exact(companies, null) }
 
   const reading = readSearch(text)
-  if (reading.kind === 'incomplete') return { ...nothing, emptyState: 'number_incomplete' }
+  const swapped = (typed: readonly string[]) => {
+    const numbers = typed.flatMap(swappedBack)
+    return numbers.length > 0 ? companies.filter((c) => numbers.includes(c.number)) : []
+  }
+  if (reading.kind === 'incomplete') return { ...nothing, emptyState: 'number_incomplete', didYouMean: swapped([reading.plain]) }
   if (reading.kind === 'number') {
     const matches = companies.filter((c) => reading.endings.some((ending) => c.number.endsWith(ending)))
-    return { ...nothing, ranked: exact(matches, 'number'), emptyState: 'number_not_found', numberInText: reading.hasOtherText }
+    return {
+      ...nothing,
+      ranked: exact(matches, 'number'),
+      emptyState: 'number_not_found',
+      numberInText: reading.hasOtherText,
+      corrected: reading.corrections.length > 0 ? { changes: reading.corrections, numbers: reading.endings } : null,
+      didYouMean: matches.length > 0 ? [] : swapped(reading.endings),
+    }
   }
 
   const { ignoredDigits, ifNothing } = reading
@@ -163,7 +184,9 @@ export function passes(company: Company, { state, statuses }: Filters): boolean 
 function suggest(companies: readonly Company[], typed: Prepared, filters: Filters): SearchResult['suggestions'] {
   if (typed.main.length < 2) return []
   return typed.main
-    .map((_, left) => {
+    // Leaving out either copy of a repeated word gives the same search.
+    .flatMap((word, left) => (typed.main.indexOf(word) === left ? [left] : []))
+    .map((left) => {
       const rest = withoutWord(typed, left)
       const matches = matchNames(companies, rest, null).filter((r) => passes(r.match.company, filters))
       return { query: rest.main.join(' '), count: matches.length }
@@ -173,7 +196,10 @@ function suggest(companies: readonly Company[], typed: Prepared, filters: Filter
 
 const MAX_CLOSEST = 5
 
-/** Up to five different names that miss the fewest typed letters, if any is reasonably close. */
+/**
+ * Up to five different names that miss the fewest typed letters. Two typed words must each be close to a different word
+ * of the name, or the only one typed, so "Bajaj Electricals" does not list everyone else's Electricals.
+ */
 function closestNames(companies: readonly Company[], typed: Prepared, filters: Filters): SearchResult['closest'] {
   const missed = remember((word, target) => (target.startsWith(word) ? 0 : wrongLetters(word, target, Infinity)))
   const byName = new Map<string, { count: number; ranked: Ranked }>()
@@ -181,9 +207,15 @@ function closestNames(companies: readonly Company[], typed: Prepared, filters: F
     if (!passes(company, filters)) continue
     for (const { prepared, oldName } of namesOf(company)) {
       const name = oldName?.name ?? company.name
-      const perWord = typed.main.map((word) => Math.min(word.length, ...prepared.main.map((target) => missed(word, target))))
-      if (!typed.main.some((word, i) => word.length >= 4 && perWord[i]! <= word.length * 0.4)) continue
-      const total = perWord.reduce((sum, wrong) => sum + wrong, 0)
+      const close = new Set<number>()
+      let total = 0
+      for (const word of typed.main) {
+        const wrong = prepared.main.map((target) => missed(word, target))
+        const fewest = Math.min(word.length, ...wrong)
+        if (word.length >= 4 && fewest <= word.length * 0.4) close.add(wrong.indexOf(fewest))
+        total += fewest
+      }
+      if (close.size < Math.min(2, typed.main.length)) continue
       const field = oldName ? 'oldName' : 'name'
       const ranked: Ranked = { match: { company, field }, cost: total, misspelled: true, ending: endingRank(typed, prepared) }
       const same = byName.get(name)
@@ -273,7 +305,7 @@ function matchNames(companies: readonly Company[], typed: Prepared, ignoredWord:
     let best: Ranked | null = null
     for (const { prepared, oldName } of namesOf(company)) {
       const words = matchWords(typed, prepared, cost)
-      if (!words || (ignoredWord !== null && words.used.size < 2) || (best && best.cost <= words.cost)) continue
+      if (!words || (ignoredWord !== null && countBits(words.used) < 2) || (best && best.cost <= words.cost)) continue
       best = {
         match: {
           company,
@@ -306,48 +338,43 @@ function matchWithoutOneWord(companies: readonly Company[], typed: Prepared): Ra
 }
 
 /**
- * The cheapest way to match every typed word, or null. Neighbouring words may be joined on either side, but only with
- * fewer wrong letters than the shorter word has. Otherwise "LG Steels" would match "Steels" with "LG" as two typos.
+ * The cheapest way to match every typed word, or null. Each word of the name is used once. Neighbouring words may be joined
+ * on either side, but only with fewer wrong letters than the shorter word has. Otherwise "LG Steels" would match "Steels"
+ * with "LG" as two typos.
  */
 function matchWords(typed: Prepared, name: Prepared, cost: typeof wordCost): WordMatch | null {
-  const best: (WordMatch | null)[] = [{ cost: 0, misspelled: false, used: new Set() }]
-  const extend = (
-    end: number, before: WordMatch | null | undefined, word: string, target: string, positions: number[], shorter = Infinity,
-  ) => {
-    if (!before) return
-    const added = cost(word, target)
-    if (added === null || added - 1 >= shorter) return
-    const next = {
-      cost: before.cost + added,
-      misspelled: before.misspelled || added >= 2,
-      used: new Set([...before.used, ...positions]),
+  // For the first words typed, the cheapest way to use each set of the name's words. A set used early can block a later word.
+  const ways: Map<number, WordMatch>[] = [new Map([[0, { cost: 0, misspelled: false, used: 0 }]])]
+  const extend = (end: number, before: Map<number, WordMatch> | undefined, added: number | null, positions: number, shorter = Infinity) => {
+    if (!before || added === null || added - 1 >= shorter) return
+    for (const way of before.values()) {
+      if (way.used & positions) continue
+      const next = { cost: way.cost + added, misspelled: way.misspelled || added >= 2, used: way.used | positions }
+      const current = ways[end]!.get(next.used)
+      if (!current || next.cost < current.cost) ways[end]!.set(next.used, next)
     }
-    const current = best[end]
-    if (!current || next.cost < current.cost || (next.cost === current.cost && next.used.size > current.used.size)) best[end] = next
   }
   for (let end = 1; end <= typed.main.length; end++) {
-    best[end] = null
+    ways[end] = new Map()
     const word = typed.main[end - 1]!
     const joined = typed.pairs[end - 2]
+    // The last word may be half typed, so one or two letters can start a word of the name.
+    const isHalfTyped = typed.isLastOpen && end === typed.main.length && end > 1 && word.length < 3
     name.main.forEach((target, i) => {
-      extend(end, best[end - 1], word, target, [i])
-      if (joined) extend(end, best[end - 2], joined.text, target, [i], joined.shorter)
+      extend(end, ways[end - 1], cost(word, target) ?? (isHalfTyped && target.startsWith(word) ? 1 : null), 1 << i)
+      if (joined) extend(end, ways[end - 2], cost(joined.text, target), 1 << i, joined.shorter)
     })
-    name.pairs.forEach((pair, i) => extend(end, best[end - 1], word, pair.text, [i, i + 1], pair.shorter))
-    // The last word may be half typed, so one or two letters can start a word of the name that is not matched yet.
-    const before = best[end - 1]
-    if (typed.isLastOpen && end === typed.main.length && end > 1 && word.length < 3 && before) {
-      const started = name.main.findIndex((target, i) => target.startsWith(word) && !before.used.has(i))
-      const total = before.cost + 1
-      const current = best[end]
-      if (started >= 0 && (!current || total < current.cost)) {
-        best[end] = { cost: total, misspelled: before.misspelled, used: new Set([...before.used, started]) }
-      }
-    }
-    if (!best[end] && !best[end - 1]) return null
+    name.pairs.forEach((pair, i) => extend(end, ways[end - 1], cost(word, pair.text), 3 << i, pair.shorter))
+    if (ways[end]!.size === 0 && ways[end - 1]!.size === 0) return null
   }
-  return best[typed.main.length] ?? null
+  let best: WordMatch | null = null
+  for (const way of ways[typed.main.length]!.values()) {
+    if (!best || way.cost < best.cost || (way.cost === best.cost && countBits(way.used) > countBits(best.used))) best = way
+  }
+  return best
 }
+
+const countBits = (bits: number) => bits.toString(2).replaceAll('0', '').length
 
 /** Keeps the answer for each pair of words, because names share many words. */
 function remember<T>(compare: (typed: string, target: string) => T): (typed: string, target: string) => T {
@@ -371,7 +398,7 @@ function wordCost(typed: string, target: string): number | null {
   return wrong <= allowed ? wrong + 1 : null
 }
 
-/** Letters added, missing, changed or swapped with a neighbour. Stops counting above the limit. */
+/** Letters added, missing, changed or swapped with a neighbour, and "ph" for "f" or the reverse. Stops, with a count above the limit, once that is certain. */
 function wrongLetters(a: string, b: string, limit: number): number {
   if (Math.abs(a.length - b.length) > limit) return limit + 1
   let twoBack: number[] = []
@@ -382,7 +409,11 @@ function wrongLetters(a: string, b: string, limit: number): number {
       const same = a[i - 1] === b[j - 1]
       row[j] = Math.min(last[j]! + 1, row[j - 1]! + 1, last[j - 1]! + (same ? 0 : 1))
       if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j]!, twoBack[j - 2]! + 1)
+      if (b[j - 1] === 'f' && a.slice(i - 2, i) === 'ph') row[j] = Math.min(row[j]!, twoBack[j - 1]! + 1)
+      if (a[i - 1] === 'f' && b.slice(j - 2, j) === 'ph') row[j] = Math.min(row[j]!, last[j - 2]! + 1)
     }
+    // Counts never fall by later rows, and a swap or "ph" adds one to the row before, so this cannot come back under the limit.
+    if (Math.min(...row) > limit) return limit + 1
     twoBack = last
     last = row
   }

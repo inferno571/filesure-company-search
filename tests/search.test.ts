@@ -266,6 +266,64 @@ describe('nothing found', () => {
   })
 })
 
+describe('words used once', () => {
+  test('a repeated word needs a second word in the name', () => {
+    expect(found('woodpecker woodpecker')).toEqual([])
+    expect(found('toys toy')).toEqual([])
+    expect(search(all, 'woodpecker woodpecker').suggestions).toEqual([{ query: 'woodpecker', count: 2 }])
+    expect(search(all, 'woodpecker toys toys').matches).toMatchObject([{ company: toys, ignoredWord: 'toys' }])
+    const twice = company('Tango Tango Limited')
+    expect(search([twice], 'tango tango')).toMatchObject({ confident: true, matches: [{ company: twice }] })
+  })
+  test.each(['lan lantern', 'lantern lan', 'lantern lanz', 'lanz lantern'])('an early word does not take the only place of a later one: %s', (query) => {
+    const both = company('Lantern Lanz Limited')
+    expect(search([both], query).matches).toMatchObject([{ company: both }])
+  })
+})
+
+describe('sound-alike spellings', () => {
+  const list = ['Alphard Foods', 'Wavecrest Infra', 'Kestrel Cocoa'].map((name) => company(`${name} Limited`))
+  test.each([
+    ['alfard foods', 0], ['alphard phoods', 0], ['alfard phoods', 0], ['wavecrest inphra', 1], ['vavecrest infra', 1], ['wawecrest infra', 1],
+    ['cestrel cocoa', 2], ['kestrel kocoa', 2], ['cestrel cokoa', 2],
+  ] as const)('ph and f, w and v, k and c are one wrong letter: %s', (query, i) => {
+    expect(search(list, query)).toMatchObject({ matches: [{ company: list[i] }], misspelled: true, confident: false })
+  })
+  test('two wrong letters are still too many for a short word', () => {
+    expect(search(list, 'alphard phoode').matches).toEqual([])
+  })
+})
+
+describe('company number help', () => {
+  test('says which characters were read as others', () => {
+    const typed = toys.number.replace('1999', 'I999').replace('PTC0', 'PTCO').replace('OD', '0D')
+    expect(search(all, typed)).toMatchObject({
+      matches: [{ company: toys }], corrected: { changes: ['0 as O', 'I as 1', 'O as 0'], numbers: [toys.number] },
+    })
+    expect(search(all, toys.number.toLowerCase()).corrected).toBeNull()
+    expect(search(all, toys.number.slice(-6).replace('0', 'O')).corrected).toEqual({ changes: ['O as 0'], numbers: [toys.number.slice(-6)] })
+  })
+  test('asks "did you mean" for any two swapped neighbours, and never calls it a match', () => {
+    const only = company('Quartz Clocks Limited', { number: 'U12345OD1998PTC246813' })
+    for (let i = 0; i < 20; i++) {
+      const swapped = only.number.slice(0, i) + only.number[i + 1] + only.number[i] + only.number.slice(i + 2)
+      if (swapped === only.number) continue
+      expect(search([only], swapped), swapped).toMatchObject({ matches: [], confident: false, didYouMean: [only] })
+    }
+  })
+  test('offers nothing for a wrong digit, two swaps, or the last six digits alone', () => {
+    const only = company('Quartz Clocks Limited', { number: 'U12345OD1998PTC246813' })
+    for (const typed of ['U12345OD1998PTC246814', 'U21345OD1998PTC246831', '246831', 'U12345OD1998PTC24683']) {
+      expect(search([only], typed), typed).toMatchObject({ matches: [], didYouMean: [] })
+    }
+  })
+})
+
+test('closest names need more than one shared word', () => {
+  expect(search(all, 'zenith toys')).toMatchObject({ emptyState: 'not_found', closest: [], suggestions: [{ query: 'toys', count: 1 }] })
+  expect(search(all, 'wodpeckr tooyz zenith').closest.map((c) => c.name)).toContain('Woodpecker Toys Private Limited')
+})
+
 describe('odd input', () => {
   test.each(['<script>alert(1)</script>', '.*+?^${}()|[]\\', '%00', 'a'.repeat(100_000), 'x '.repeat(5_000), '🙂', 'ß ﬁ'])('%#', (query) => {
     expect(search(all, query).matches).toEqual([])
@@ -275,9 +333,9 @@ describe('odd input', () => {
     expect(search(all, query)).toMatchObject({ matches: [{ company: toys }], wasCut: true })
   })
   test('never cuts a word in half, unless it is the only one', () => {
-    const filler = 'woodpecker toys '.repeat(20)
-    for (let extra = 0; extra < 16; extra++) {
-      expect(search(all, `${' '.repeat(extra)}${filler}`)).toMatchObject({ confident: true, wasCut: true, matches: [{ company: toys }] })
+    // The limit falls at each letter of "guwahatibranch" in turn.
+    for (let extra = 1; extra < 14; extra++) {
+      expect(search(all, `woodpecker toys${' '.repeat(MAX_QUERY_LENGTH - 15 - extra)}guwahatibranch`)).toMatchObject({ confident: true, wasCut: true, matches: [{ company: toys }] })
     }
     expect(search(all, 'woodpecker'.repeat(30))).toMatchObject({ emptyState: 'not_found', wasCut: true })
   })

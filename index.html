@@ -17,10 +17,12 @@
       <form id="search" role="search">
         <label class="unseen" for="query">Company name, old name or number</label>
         <div class="search-box">
-          <input id="query" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-describedby="hint" />
+          <input id="query" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-describedby="hint" placeholder="Name or number" />
+          <button id="clear" type="button" aria-label="Clear text" hidden>×</button>
           <button type="submit">Search</button>
         </div>
         <p id="hint">Type a name, old name, number or its last 6 digits.</p>
+        <p id="sample">Sample data: made-up companies.</p>
       </form>
       <div id="examples" hidden></div>
       <div id="filters" hidden>

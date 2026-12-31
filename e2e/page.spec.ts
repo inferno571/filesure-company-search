@@ -39,14 +39,17 @@ const states: { name: string; address: string; title: string | RegExp; also?: st
   { name: '07-either-word-ignored', address: find('manthan logistics trading'), title: /companies/, also: ['Ignored “logistics”', 'Ignored “trading”'] },
   { name: '08-filters-on', address: find('steels', '&state=Rajasthan&status=Active&status=Strike+Off'), title: /companies/, also: ['Showing only'] },
   { name: '09-filters-hide-matches', address: find('manthan logistics', '&state=Karnataka&status=Strike+Off'), title: 'No match in Karnataka with status Strike Off.', also: ['7 match without filters.', 'Remove Strike Off (1)', 'Clear all filters (7)'] },
-  { name: '10-not-found', address: find('bajaj electricals pvt ltd'), title: '“bajaj electricals pvt ltd” is not in our records.', also: ['Closest names', 'Not exact', 'Search only “electricals” (56)'] },
+  { name: '10-not-found', address: find('bajaj electricals pvt ltd'), title: '“bajaj electricals pvt ltd” is not in our records.', also: ['Search only “electricals” (56)', 'Try'] },
   { name: '11-not-found-nothing-close', address: find('zenith'), title: '“zenith” is not in our records.', also: ['Check the spelling'] },
   { name: '12-number-found', address: find('u16488 tg 1997 ptc 1oo685'), title: '1 company, showing 1 to 1', also: ['U16488TG1997PTC100685'] },
   { name: '13-number-not-found', address: find('999999'), title: 'This number is not in our records.', also: ['Check each digit or search by name.'] },
   { name: '14-number-incomplete', address: find('U16488TG1997'), title: 'Type all 21 characters, or the last 6 digits.' },
   { name: '15-add-a-word', address: find('private limited'), title: 'Add a word from the company’s name.' },
   { name: '16-page-5', address: '?page=5', title: '600 companies, showing 81 to 100', also: ['Previous', 'Next'] },
-  { name: '17-very-long', address: find(`manthan logistics ${'very long text '.repeat(40)}`), title: /is not in our records/, also: ['Only the first 200 characters were searched.'] },
+  { name: '17-very-long', address: find(`manthan logistics ${'very long text '.repeat(40)}`), title: 'No exact match — closest names:', also: ['Not exact', 'Manthan Logistics', 'Only the first 200 characters were searched.'] },
+  { name: '26-number-corrected', address: find('U16488TG1997PTC1OO685'), title: '1 company, showing 1 to 1', also: ['Read O as 0: U16488TG1997PTC100685.'] },
+  { name: '27-did-you-mean', address: find('U16488TG1997PTC100658'), title: 'This number is not in our records.', also: ['Did you mean this one?', 'U16488TG1997PTC100685', 'Manthan Logistics Private Limited'] },
+  { name: '28-closest-names', address: find('manthan logistics branch office'), title: 'No exact match — closest names:', also: ['Not exact', 'Manthan Logistics'] },
   { name: '20-keep-typing', address: find('ma'), title: 'Keep typing.', also: ['Type at least 3 letters of the name, or the last 6 digits of the number.'] },
   { name: '21-number-in-text', address: find('Manthan Logistics Pvt Ltd, CIN: U16488TG1997PTC100685'), title: '1 company, showing 1 to 1', also: ['Searched for the company number only, not the text around it.'] },
   { name: '22-pin-code', address: find('M/s Manthan Logistics Pvt Ltd, Hyderabad 500001'), title: '7 companies, showing 1 to 7', also: ['Ignored “500001”. Only the name was searched.', 'Ignored “hyderabad”.'] },
@@ -279,7 +282,7 @@ test('names and numbers are marked so a browser never translates them', async ({
   const unmarked = page.locator(':is(.group h3, .digits, .formerly span, .closest a, .example b):not([translate="no"])')
   await expect(page.locator('.formerly span[translate="no"]').first()).toBeVisible()
   await expect(unmarked).toHaveCount(0)
-  await open(page, find('bajaj electricals'))
+  await open(page, find('manthan logistics branch office'))
   await expect(page.locator('.closest a[translate="no"]').first()).toBeVisible()
   await expect(unmarked).toHaveCount(0)
 })
@@ -396,4 +399,57 @@ test('the page has an icon, a link preview and a noindex tag, and loads the comp
     const answer = await request.get(new URL(address!, page.url()).href)
     expect(answer.headers()['content-type']).toBe(type)
   }
+})
+
+test('a number typed right shows no correction, and "did you mean" opens the company', async ({ page }) => {
+  await open(page, find('U16488TG1997PTC100685'))
+  await expect(page.locator('#notices')).toBeEmpty()
+  await open(page, find('U16488TG9197PTC100685'))
+  await expect(rows(page)).toHaveCount(0)
+  await page.locator('.closest a').click()
+  await expect(summary(page)).toHaveText('1 company, showing 1 to 1')
+  await expect(rows(page)).toContainText('U16488TG1997PTC100685')
+})
+
+test('the landing page shows the placeholder and the sample data note without scrolling', async ({ page }) => {
+  for (const width of [320, page.viewportSize()!.width]) {
+    await page.setViewportSize({ width, height: 568 })
+    await open(page)
+    await expect(page.locator('#sample')).toHaveText('Sample data: 600 made-up companies.')
+    await expect(page.locator('#sample')).toBeInViewport({ ratio: 1 })
+    const fits = await page.locator('#query').evaluate((input: HTMLInputElement) => {
+      const pen = document.createElement('canvas').getContext('2d')!
+      const style = getComputedStyle(input)
+      pen.font = style.font
+      return pen.measureText(input.placeholder).width <= input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    })
+    expect(fits, `placeholder at ${width} px`).toBe(true)
+  }
+})
+
+test('the clear button empties the search, keeps the filters and returns to the box', async ({ page }) => {
+  await open(page)
+  const clear = page.getByRole('button', { name: 'Clear text' })
+  await expect(clear).toBeHidden()
+  await page.locator('#query').fill('manthan')
+  await expect(clear).toBeVisible()
+  await open(page, find('manthan', '&state=Telangana'))
+  await clear.click()
+  await expect(page.locator('#query')).toBeFocused()
+  await expect(page.locator('#query')).toHaveValue('')
+  await expect(clear).toBeHidden()
+  await expect(page).toHaveURL(/\?state=Telangana$/)
+  await page.goBack()
+  await expect(page.locator('#query')).toHaveValue('manthan')
+  await expect(clear).toBeVisible()
+})
+
+test('the examples stay on empty results, and hide when there are results', async ({ page }) => {
+  for (const query of ['zenith', '999999', 'private limited', 'U16488TG1997']) {
+    await open(page, find(query))
+    await expect(page.locator('.example')).toHaveCount(3)
+    await expect(page.locator('#examples')).toBeVisible()
+  }
+  await page.locator('.example').first().click()
+  await expect(page.locator('#examples')).toBeHidden()
 })

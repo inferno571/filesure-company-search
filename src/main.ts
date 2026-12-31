@@ -15,6 +15,7 @@ const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getEl
 const input = byId<HTMLInputElement>('query')
 const stateFilter = byId<HTMLSelectElement>('state')
 const statusFilter = byId('statuses')
+const clear = byId('clear')
 const summary = byId('summary')
 const loading = byId('loading')
 const results = byId('results')
@@ -68,9 +69,14 @@ function announce(text: string, wait = 0): void {
 function go(next: View): void {
   finishTyping()
   view = next
-  input.value = view.query
+  setQuery(view.query)
   render()
   saveAddress(false)
+}
+
+function setQuery(query: string): void {
+  input.value = query
+  clear.hidden = query === ''
 }
 
 function saveAddress(typing: boolean): void {
@@ -91,6 +97,7 @@ function finishTyping(): void {
 }
 
 function onType(): void {
+  clear.hidden = input.value === ''
   if (companies.length === 0) return
   const now = Date.now()
   if (now - lastTyped > 2000 && history.state?.typing) history.replaceState({ typing: false }, '')
@@ -116,7 +123,7 @@ function render(result: SearchResult = search(companies, view.query, view)): voi
   const hasFilters = view.state !== null || view.statuses.length > 0
 
   document.title = view.query.trim() ? `${view.query.trim().slice(0, 60)} - Company search` : 'Company search'
-  byId('examples').hidden = view.query.trim() !== ''
+  byId('examples').hidden = view.query.trim() !== '' && result.emptyState === null
   byId('filters').hidden = result.countWithoutFilters === 0
   if (result.countWithoutFilters > 0) drawFilterCounts()
   byId('active').hidden = !hasFilters
@@ -124,6 +131,7 @@ function render(result: SearchResult = search(companies, view.query, view)): voi
 
   const { title, notices, body } = result.emptyState ? emptyPage(result) : resultsPage(result)
   if (result.ignoredDigits !== null) notices.push(`Ignored ${quoted(result.ignoredDigits)}. Only the name was searched.`)
+  if (result.corrected) notices.push(`Read ${result.corrected.changes.join(' and ')}: ${result.corrected.numbers.join(', ')}.`)
   if (result.numberInText) notices.push('Searched for the company number only, not the text around it.')
   if (result.wasCut) notices.push(`Only the first ${MAX_QUERY_LENGTH} characters were searched.`)
   summary.textContent = title
@@ -242,15 +250,36 @@ function emptyPage(result: SearchResult): { title: string; notices: string[]; bo
       }
     }
     case 'number_not_found':
+      if (result.didYouMean.length > 0) return didYouMean(result.didYouMean)
       return { title: 'This number is not in our records.', notices: ['Check each digit or search by name.'], body: [] }
     case 'number_incomplete':
+      if (result.didYouMean.length > 0) return didYouMean(result.didYouMean)
       return { title: 'Type all 21 characters, or the last 6 digits.', notices: ['This looks like part of a company number.'], body: [] }
     case 'keep_typing':
       return { title: 'Keep typing.', notices: ['Type at least 3 letters of the name, or the last 6 digits of the number.'], body: [] }
     case 'add_a_word':
       return { title: 'Add a word from the company’s name.', notices: ['Private, Limited and India are in many names, so they cannot find a company alone.'], body: [] }
     default:
-      return { title: `${quoted(view.query.trim())} is not in our records.`, notices: [], body: nextSteps(result) }
+      return {
+        title: result.closest.length > 0 ? 'No exact match — closest names:' : `${quoted(view.query.trim())} is not in our records.`,
+        notices: [],
+        body: nextSteps(result),
+      }
+  }
+}
+
+/** Offered as a question, never as a result, because the number typed could also be a real one that is missing here. */
+function didYouMean(found: Company[]): { title: string; notices: string[]; body: HTMLElement[] } {
+  const items = found.map(({ number, name, state }) =>
+    el('li', {},
+      viewLink(asWritten, { ...view, query: number, page: 1 }, el('span', { class: 'digits' }, number)),
+      el('span', asWritten, name), el('span', { class: 'quiet' }, state),
+    ),
+  )
+  return {
+    title: 'This number is not in our records.',
+    notices: ['Did you mean this one? Two characters next to each other are swapped.'],
+    body: [el('ul', { class: 'closest' }, ...items)],
   }
 }
 
@@ -261,7 +290,7 @@ function nextSteps({ closest, suggestions }: SearchResult): HTMLElement[] {
     const names = closest.map(({ name, count }) =>
       el('li', {}, viewLink(asWritten, searchFor(name), name), el('span', { class: 'tag' }, 'Not exact'), el('span', { class: 'quiet' }, companiesText(count))),
     )
-    steps.push(el('h3', { class: 'closest-title' }, 'Closest names'), el('ul', { class: 'closest' }, ...names))
+    steps.push(el('ul', { class: 'closest' }, ...names))
   }
   if (suggestions.length > 0) {
     const links = suggestions.map(({ query, count }) =>
@@ -364,6 +393,7 @@ async function load(): Promise<void> {
   buildFilters()
   buildExamples()
   byId('footer').textContent = `Sample data: ${companies.length.toLocaleString('en-IN')} made-up companies, not a live register.`
+  byId('sample').textContent = `Sample data: ${companiesText(companies.length).replace(' ', ' made-up ')}.`
   view = { ...readAddress(location.search, options), query: input.value }
   render()
   showLoading(false)
@@ -388,6 +418,11 @@ byId('search').addEventListener('submit', (event) => {
   // On a phone, close the keyboard so the results can be seen.
   if (matchMedia('(pointer: coarse)').matches) input.blur()
 })
+clear.addEventListener('click', () => {
+  if (companies.length > 0) go({ ...view, query: '', page: 1 })
+  else setQuery('')
+  input.focus()
+})
 input.addEventListener('input', onType)
 input.addEventListener('change', finishTyping)
 stateFilter.addEventListener('change', onFilter)
@@ -395,9 +430,9 @@ statusFilter.addEventListener('change', onFilter)
 addEventListener('popstate', () => {
   clearTimeout(addressTimer)
   view = readAddress(location.search, options)
-  input.value = view.query
+  setQuery(view.query)
   if (companies.length > 0) render()
 })
 
-input.value = readAddress(location.search, options).query
+setQuery(readAddress(location.search, options).query)
 void load()
