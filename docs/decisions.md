@@ -82,3 +82,4 @@
 | 76 | 2026-12-31 | Host on Vercel from the public repo `filesure-company-search`, and run all tests in GitHub Actions on every push | Asked for by the owner | Owner |
 | 77 | 2026-12-31 | Add a title, description, icon and link preview, and keep the site out of search engines | Asked for by the owner. `noindex` is on the page and in a header, so it also covers the data and image. There is no `robots.txt` block, because it would stop search engines from seeing `noindex` | Owner; header and `robots.txt` choice by Claude |
 | 78 | 2026-12-31 | The title and preview say "Company search" and "Sample data", without FileSure's name or logo | A public page of made-up companies should not pass for the real service | Claude |
+| 79 | 2026-12-31 | Every push to `main` updates the live page on Vercel | Asked for by the owner. Vercel does not wait for the GitHub tests; it stops only if the build fails | Owner |
